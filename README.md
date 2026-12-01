@@ -24,36 +24,38 @@
 
 | Feature | Description |
 |---------|-------------|
-| **JWT Authentication** | Secure register/login with bcrypt password hashing and token-based sessions |
-| **CRUD Posts** | Create, read, update, delete posts with Markdown editor (SimpleMDE) |
-| **Nested Comments** | Infinite-depth threaded replies with recursive data structure |
-| **Likes & Shares** | Social interactions for both posts and comments |
-| **Image Uploads** | Avatar and post cover images via Multer with file validation |
-| **Dark/Light Theme** | Toggle between themes, persisted via Redux |
-| **SEO Optimized** | Dynamic meta tags with react-helmet-async |
-| **Code Splitting** | Lazy-loaded routes for optimized bundle size |
-| **Responsive Design** | Mobile-first layout with SCSS breakpoints |
-| **PDF Proxy & Cache** | Server-side PDF fetching with disk caching for resources page |
+| **JWT Authentication** | Register/login with bcrypt password hashing and token-based sessions |
+| **CRUD Posts** | Create, read, update, delete posts with a Markdown editor (EasyMDE); only the author can edit or delete |
+| **Nested Comments** | Threaded replies with recursive data structure; authors can delete their own comments |
+| **Likes & Shares** | Social interactions for posts and comments |
+| **Image Uploads** | Avatars and post covers stored in MongoDB (survive redeploys), validated by file signature |
+| **Videos** | YouTube videos fetched through the backend, so the API key never reaches the browser |
+| **Resources** | AI papers from OpenAlex with PDF previews through a safe, cached proxy |
+| **SEO** | Per-page meta tags, canonical links, Open Graph, JSON-LD, sitemap.xml, server-side meta for post links |
+| **Accessibility** | Keyboard-friendly controls, skip link, visible focus, labelled icon buttons |
+| **Code Splitting** | Lazy-loaded routes |
 
 ---
 
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **React 18** with Hooks & Suspense/Lazy
+- **React 18** with Suspense/Lazy, built with **Vite**
 - **Redux Toolkit** + **RTK Query** for state & API caching
-- **React Router 6** for client-side routing
-- **SCSS** with mixins & CSS variables for theming  
-- **react-hook-form** for form validation
-- **react-markdown** with rehype plugins for post rendering
+- **React Router 7** for client-side routing
+- **SCSS** with mixins & CSS variables
+- **react-hook-form**, **react-markdown**, **MUI**
+- **Vitest** + **Testing Library** for tests, **ESLint** for linting
+- A small **Express** server (`server.js`) serves the build, `sitemap.xml` and post meta tags
 
 ### Backend
 - **Node.js** + **Express** (ES Modules)
-- **MongoDB** with **Mongoose** ODM
-- **JWT** for stateless authentication
-- **bcrypt** for password hashing
-- **Multer** for file uploads with MIME validation
+- **MongoDB** with **Mongoose**
+- **JWT** auth, **bcryptjs** password hashing
+- **helmet** security headers, **express-rate-limit** for login/registration/contact form
+- **Multer** (memory storage) + MongoDB image storage
 - **express-validator** for input validation
+- **node:test** + **supertest** + **mongodb-memory-server** for tests
 
 ---
 
@@ -62,24 +64,29 @@
 ```
 blog/
 ├── blog_backend/
-│   ├── config/          # Multer configuration
+│   ├── config/          # env loading, Multer configuration
 │   ├── controllers/     # Business logic (user, post, message)
-│   ├── models/          # Mongoose schemas (User, Post, Comment, Message)
-│   ├── routes/          # Express routers (auth, post, message, upload)
-│   ├── utils/           # Middleware (auth check, error handlers)
+│   ├── models/          # Mongoose schemas (User, Post, Comment, Message, Image)
+│   ├── routes/          # auth, posts, messages, uploads, PDF proxy, videos
+│   ├── utils/           # auth middleware, rate limiters, image checks, SSRF-safe fetch
 │   ├── validations/     # express-validator rules
-│   └── index.js         # App entry point
+│   ├── tests/           # API tests
+│   ├── app.js           # Express app (used by index.js and tests)
+│   └── index.js         # Entry point: connects to MongoDB and starts the server
 │
 ├── blog_frontend/
 │   ├── src/
-│   │   ├── api/         # External API integrations
+│   │   ├── api/         # External data (OpenAlex resources, videos via backend)
 │   │   ├── components/  # Reusable UI components
-│   │   ├── pages/       # Route-level page components
+│   │   ├── pages/       # Route-level pages
 │   │   ├── redux/       # Store, slices (auth, theme)
 │   │   ├── services/    # RTK Query API definitions
-│   │   ├── styles/      # SCSS modules & global styles
+│   │   ├── styles/      # SCSS
 │   │   └── utils/       # Helpers (reading time, TOC, constants)
-│   └── public/
+│   ├── public/          # icon, manifest, robots.txt
+│   ├── index.html       # Vite entry HTML
+│   ├── vite.config.js
+│   └── server.js        # Production server (static files, sitemap, post meta)
 │
 └── README.md
 ```
@@ -91,71 +98,108 @@ blog/
 ### Authentication
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| `POST` | `/auth/registration` | ❌ | Register with name, email, password, avatar |
+| `POST` | `/auth/registration` | ❌ | Register with name, email, password (8+ chars), optional avatar |
 | `POST` | `/auth/login` | ❌ | Login, returns JWT token |
-| `GET` | `/auth/profile` | ✅ | Get current user profile |
+| `GET` | `/auth/profile` | ✅ | Current user profile |
+| `GET` | `/auth/users/:userId` | ❌ | Public profile (name, avatar, registration date) |
 
 ### Posts
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| `GET` | `/posts` | ❌ | Get all posts |
-| `GET` | `/post/:id` | ❌ | Get single post (increments views) |
-| `POST` | `/post/create` | ✅ | Create new post |
-| `PATCH` | `/post/:id` | ✅ | Update post |
-| `DELETE` | `/post/:id` | ✅ | Delete post |
-| `PATCH` | `/post/:id/likeToggle` | ✅ | Like/unlike post |
-| `PATCH` | `/post/:id/shareToggle` | ✅ | Track post share |
-| `PATCH` | `/post/:id/toggleComment` | ✅ | Add/remove comment |
+| `GET` | `/posts` | ❌ | All posts (optional `?limit=&page=`) |
+| `GET` | `/post/:id` | ❌ | Single post with comments |
+| `POST` | `/post/:id/view` | ❌ | Count a view |
+| `POST` | `/post/create` | ✅ | Create a post |
+| `PATCH` | `/post/:id` | ✅ author | Update a post |
+| `DELETE` | `/post/:id` | ✅ author | Delete a post and its replies |
+| `PATCH` | `/post/:postId/likeToggle` | ✅ | Like/unlike a post |
+| `PATCH` | `/post/:postId/shareToggle` | optional | Count a share |
+| `PATCH` | `/post/:postId/toggleComment` | ✅ | Add a comment / delete your own |
+| `PATCH` | `/post/:postId/comment/:commentId/likeToggleComment` | ✅ | Like/unlike a comment |
+| `PATCH` | `/post/:postId/comment/:commentId/replyToggle` | ✅ | Add a reply / delete your own |
 
-### Uploads
+### Other
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| `POST` | `/upload` | ✅ | Upload post image |
-| `GET` | `/proxy/pdf?url=` | ❌ | Proxy and cache PDF files |
+| `POST` | `/upload` | ✅ | Upload an image (JPG, PNG, GIF, WebP, ≤ 5 MB) |
+| `GET` | `/uploads/:id` | ❌ | Serve an uploaded image |
+| `GET` | `/proxy/pdf?url=` | ❌ | Fetch and cache a public PDF (private networks are blocked) |
+| `GET` | `/videos` | ❌ | Curated YouTube videos (cached for 6 hours) |
+| `POST` | `/messages` | ❌ | Contact form |
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js ≥ 18
+- Node.js ≥ 22.12 (required by Vite)
 - MongoDB (local or [Atlas](https://cloud.mongodb.com))
 
-### Backend Setup
+### Backend
 ```bash
 cd blog_backend
 npm install
-cp .env.example .env    # Edit with your MongoDB URI and JWT secret
-npm start               # Starts with nodemon on port 4444
+cp .env.example .env    # fill in DB_URL, JWT_SECRET, YOUTUBE_API_KEY
+npm run dev             # http://localhost:4444, restarts on changes
 ```
 
-### Frontend Setup
+### Frontend
 ```bash
 cd blog_frontend
 npm install
-cp .env.example .env    # Add your YouTube API key
-npm start               # Starts on port 3000
+cp .env.example .env    # optional: API and site URLs
+npm run dev             # http://localhost:3000 (talks to http://localhost:4444)
 ```
+
+### Scripts
+
+| Folder | Command | What it does |
+|--------|---------|--------------|
+| backend | `npm start` | Start the API |
+| backend | `npm test` | API tests on an in-memory MongoDB |
+| frontend | `npm run dev` | Dev server |
+| frontend | `npm run build` | Production build into `build/` |
+| frontend | `npm start` | Serve `build/` with `server.js` |
+| frontend | `npm test` | Unit and component tests |
+| frontend | `npm run lint` | ESLint |
+
+### Environment variables
+
+All keys and passwords live only in `.env` files, which are not committed. See `.env.example` in each folder.
+
+| Where | Variable | Purpose |
+|-------|----------|---------|
+| backend | `DB_URL` | MongoDB connection string |
+| backend | `JWT_SECRET` | Secret for signing tokens |
+| backend | `CORS_ORIGINS` | Allowed frontend origins, comma-separated |
+| backend | `YOUTUBE_API_KEY` | YouTube Data API v3 key |
+| frontend | `VITE_BLOG_API_URL` | API URL for production builds |
+| frontend | `VITE_SITE_URL` | Public site URL (canonical links, sharing) |
+
+### Deploying on Render
+- **Backend** (Web Service): build `npm install`, start `npm start`, set the backend variables above.
+- **Frontend** (Web Service): build `npm install && npm run build`, start `npm start`, Node 22.12+; set `VITE_BLOG_API_URL` and `VITE_SITE_URL` (they are read at build time).
 
 ---
 
 ## 🔒 Security
 
-- Passwords hashed with **bcrypt** (12 salt rounds)
-- JWT tokens with configurable expiration (env-based secret)
-- File upload validation (MIME type + 5MB size limit)
-- Input sanitization via **express-validator**
-- Protected routes with authentication middleware
+- Passwords hashed with **bcrypt** (12 rounds); hashes are never returned by the API
+- Only authors can edit or delete their posts and comments; the user is always taken from the JWT
+- **helmet** security headers, CORS allow-list, rate limiting on login, registration, contact form and uploads
+- Uploaded files are checked by their real signature, not only by MIME type
+- PDF proxy blocks private and internal addresses (SSRF protection) and limits file and cache size
+- Input validation via **express-validator**
 
 ---
 
-## ⚡ Performance Optimizations
+## ⚡ Performance
 
-- **Code splitting** — React.lazy + Suspense for route-level splitting
-- **RTK Query caching** — Automatic cache invalidation with tags
-- **PDF proxy caching** — Disk-based cache to avoid repeated fetches
-- **Image lazy loading** — Native `loading="lazy"` on images
-- **SEO** — Dynamic meta tags with react-helmet-async
+- **Code splitting** — lazy-loaded routes; main bundle ≈ 108 kB gzip
+- **RTK Query caching** with tag-based invalidation
+- **WebP images**, explicit image sizes, `loading="lazy"`
+- **gzip** and long-term caching of hashed assets in `server.js`
+- Only the font families and weights that are used
 
 ---
 

@@ -4,7 +4,16 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@emotion/react": "^11.11.4",
@@ -12,12 +21,10 @@
     "@mui/icons-material": "^5.15.19",
     "@mui/material": "^5.15.18",
     "@reduxjs/toolkit": "^2.2.5",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "caniuse-lite": "^1.0.30001701",
+    "compression": "^1.8.2",
     "dayjs": "^1.11.19",
     "easymde": "^2.20.0",
+    "express": "^4.22.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^3.0.0",
@@ -28,51 +35,24 @@
     "react-pdf": "^10.3.0",
     "react-phone-number-input": "^3.4.14",
     "react-redux": "^9.1.2",
-    "react-router-dom": "^6.23.1",
-    "react-scripts": "^5.0.1",
-    "react-select": "^5.10.2",
-    "react-select-country-list": "^2.2.3",
+    "react-router-dom": "^7.18.7",
     "react-simplemde-editor": "^5.2.0",
     "react-toastify": "^11.0.5",
-    "rehype-highlight": "^7.0.2",
-    "rehype-raw": "^7.0.0",
-    "sass": "^1.77.5",
-    "swiper": "^11.1.4",
-    "web-vitals": "^2.1.4"
-  },
-  "scripts": {
-    "start": "node server.js",
-    "dev": "react-scripts start",
-    "server": "node server.js",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "sass": "^1.77.5"
   },
   "devDependencies": {
-    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
-    "ajv": "^8.12.0",
-    "ajv-keywords": "^5.1.0",
-    "stylelint": "^16.14.1",
-    "stylelint-config-standard-scss": "^14.0.0",
-    "stylelint-scss": "^6.11.0"
-  },
-  "proxy": "https://blog-backend-m5ss.onrender.com"
+    "@eslint/js": "^9.39.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
 }

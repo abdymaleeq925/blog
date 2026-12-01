@@ -25,7 +25,10 @@
   }
 
   .banner {
-    h1 {
+    h1,
+    .banner-heading {
+      color: var(--text-color);
+
       font-family: Kumbh Sans;
       font-size: 5rem;
       line-height: 1.2;

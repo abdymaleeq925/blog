@@ -1,95 +1,59 @@
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { validationResult } from 'express-validator';
-import fs from 'fs';
 
 import User from '../models/User.js';
+import { saveImage } from '../utils/images.js';
+
+const TOKEN_TTL = '7d';
+
+const signToken = (userId) => jwt.sign({ _id: userId }, process.env.JWT_SECRET, { expiresIn: TOKEN_TTL });
+
+const toPublicUser = (user) => {
+  const { passwordHash, __v, ...userData } = user.toObject ? user.toObject() : user;
+  return userData;
+};
 
 export const login = async (request, response) => {
   try {
-    const user = await User.findOne({ email: request.body.email });
-
-    if (!user) {
-      return response.status(404).json({
-        message: 'User not found',
-      });
-    }
-
-    // Verify password against stored hash
-    const isPasswordValid = await bcrypt.compare(
-      request.body.password,
-      user.passwordHash
-    );
+    const user = await User.findOne({ email: request.body.email }).select('+passwordHash');
+    // Same answer for unknown e-mail and wrong password, so accounts cannot be enumerated.
+    const isPasswordValid = user ? await bcrypt.compare(request.body.password, user.passwordHash) : false;
 
     if (!isPasswordValid) {
-      return response.status(400).json({
-        message: 'Invalid email or password',
-      });
+      return response.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const token = jwt.sign(
-      { _id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
-    const { passwordHash, ...userData } = user._doc;
-    return response.status(200).json({ ...userData, token });
+    return response.status(200).json({ ...toPublicUser(user), token: signToken(user._id) });
   } catch (error) {
     console.error('Login error:', error);
-    return response.status(500).json({
-      message: 'Authentication failed',
-    });
+    return response.status(500).json({ message: 'Authentication failed' });
   }
-}
+};
 
-export const registration = async (req, res) => {
+export const registration = async (request, response) => {
   try {
-    // 1. Check validation errors
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        errors: errors.array(),
-      });
+    const exists = await User.exists({ email: request.body.email });
+    if (exists) {
+      return response.status(409).json({ message: 'An account with this e-mail already exists' });
     }
 
-    // 2. Hash the password
-    const salt = await bcrypt.genSalt(12);
-    const hash = await bcrypt.hash(req.body.password, salt);
+    const avatarUrl = request.file ? await saveImage(request.file) : null;
+    const passwordHash = await bcrypt.hash(request.body.password, 12);
 
-    // 3. Create the user
-    const doc = new User({
-      email: req.body.email,
-      fullName: req.body.fullName,
-      passwordHash: hash,
-      avatarUrl: req.file ? `/uploads/${req.file.filename}` : null,
+    const user = await User.create({
+      email: request.body.email,
+      fullName: request.body.fullName,
+      passwordHash,
+      avatarUrl,
     });
 
-    const user = await doc.save();
-
-    // 4. Generate JWT token
-    const token = jwt.sign(
-      { _id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    const { passwordHash, ...userData } = user._doc;
-
-    return res.status(201).json({
-      ...userData,
-      token,
-    });
+    return response.status(201).json({ ...toPublicUser(user), token: signToken(user._id) });
   } catch (error) {
-    console.error('Registration error:', error);
-    if (req.file) {
-      fs.unlink(req.file.path, (err) => {
-        if (err) console.error('Failed to delete uploaded file:', err);
-      });
+    if (error.status === 400) {
+      return response.status(400).json({ message: error.message });
     }
-    return res.status(500).json({
-      message: 'Registration failed',
-    });
+    console.error('Registration error:', error);
+    return response.status(500).json({ message: 'Registration failed' });
   }
 };
 
@@ -97,11 +61,23 @@ export const profile = async (request, response) => {
   try {
     const user = await User.findById(request.userId);
     if (!user) {
-      response.status(404).json({ message: 'User not found' });
+      return response.status(404).json({ message: 'User not found' });
     }
-    const { passwordHash, ...userData } = user._doc;
-    return response.json(userData);
+    return response.json(toPublicUser(user));
   } catch (error) {
-    response.status(403).json({ message: 'No access' });
+    console.error('Profile error:', error);
+    return response.status(500).json({ message: 'Failed to load profile' });
   }
-}
+};
+
+export const publicProfile = async (request, response) => {
+  try {
+    const user = await User.findById(request.params.userId).select('fullName avatarUrl createdAt');
+    if (!user) {
+      return response.status(404).json({ message: 'User not found' });
+    }
+    return response.json(user);
+  } catch {
+    return response.status(404).json({ message: 'User not found' });
+  }
+};

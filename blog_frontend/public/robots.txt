@@ -1,3 +1,6 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Disallow: /create-post
+Disallow: /posts/edit/
+Disallow: /profile/registration
+
+Sitemap: https://blog-4wsh.onrender.com/sitemap.xml

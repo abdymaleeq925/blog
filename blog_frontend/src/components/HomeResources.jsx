@@ -1,4 +1,3 @@
-import React from 'react'
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from './ui/Button';
@@ -13,9 +12,9 @@ import avatar6 from '../assets/avatar6.png';
 import avatar7 from '../assets/avatar7.png';
 import avatar8 from '../assets/avatar8.png';
 import ebooks from '../assets/icons/ebooks.svg';
-import ebooksImage from '../assets/ebooksImage.png';
+import ebooksImage from '../assets/ebooksImage.webp';
 import whitepapers from '../assets/icons/whitepapers.svg';
-import whitepapersImage from '../assets/whitepapersImage.png';
+import whitepapersImage from '../assets/whitepapersImage.webp';
 
 import exploreIcon from '../assets/icons/exploreIcon.svg';
 import previewIcon from '../assets/icons/previewIcon.svg';
@@ -30,13 +29,13 @@ const HomeResources = () => {
       <Title
         tag="Your Gateway to In-Depth Information"
         title="Unlock Valuable Knowledge with FutureTech's Resources"
-        button={{ text: "View All Resources", href: "resources" }}
+        button={{ text: "View All Resources", href: "/resources" }}
       />
 
       <div className='homeresources'>
         <div className="homeresources-title-1">
           <div className="homeresources-title-container">
-            <img src={ebooks} alt="ebooks" />
+            <img src={ebooks} alt="" />
             <div className="homeresources-title-content">
               <h4 className='homeresources-heading'>Videos</h4>
               <p className='homeresources-paragraph'>Explore our collection of videos covering a wide spectrum of future technology topics.</p>
@@ -49,10 +48,10 @@ const HomeResources = () => {
               <p className='homeresources-text'>10k+ Users</p>
             </div>
             <div className="homeresources-downloaded-avatars">
-              <img src={avatar1} alt="avatar" className="avatar-list" />
-              <img src={avatar2} alt="avatar" className="avatar-list" />
-              <img src={avatar3} alt="avatar" className="avatar-list" />
-              <img src={avatar4} alt="avatar" className="avatar-list" />
+              <img src={avatar1} alt="" className="avatar-list" />
+              <img src={avatar2} alt="" className="avatar-list" />
+              <img src={avatar3} alt="" className="avatar-list" />
+              <img src={avatar4} alt="" className="avatar-list" />
             </div>
           </div>
         </div>
@@ -61,7 +60,7 @@ const HomeResources = () => {
             <p className="homeresources-description-heading-1">Variety of Topics</p>
             <p className="homeresources-description-text-1">Topics include AI in education (25%), environment (20%), healthcare (15%), quantum computing (25%), and biotechnology (15%).</p>
           </div>
-          <img src={ebooksImage} alt="ebooks-image" />
+          <img src={ebooksImage} alt="Ebooks preview" width="917" height="332" loading="lazy" />
           <div className="homeresources-description-info-2">
             <div className="homeresources-total">
               <p className="homeresources-description-heading-2">Total Videos</p>
@@ -83,7 +82,7 @@ const HomeResources = () => {
 
         <div className="homeresources-title-2">
           <div className="homeresources-title-container">
-            <img src={whitepapers} alt="whitepapers" />
+            <img src={whitepapers} alt="" />
             <div className="homeresources-title-content">
               <h4 className='homeresources-heading'>Whitepapers</h4>
               <p className='homeresources-paragraph'>Dive into comprehensive reports and analyses with our collection of whitepapers. </p>
@@ -96,10 +95,10 @@ const HomeResources = () => {
               <p className='homeresources-text'>10k+ Users</p>
             </div>
             <div className="homeresources-downloaded-avatars">
-              <img src={avatar5} alt="avatar" className="avatar-list" />
-              <img src={avatar6} alt="avatar" className="avatar-list" />
-              <img src={avatar7} alt="avatar" className="avatar-list" />
-              <img src={avatar8} alt="avatar" className="avatar-list" />
+              <img src={avatar5} alt="" className="avatar-list" />
+              <img src={avatar6} alt="" className="avatar-list" />
+              <img src={avatar7} alt="" className="avatar-list" />
+              <img src={avatar8} alt="" className="avatar-list" />
             </div>
           </div>
         </div>
@@ -108,7 +107,7 @@ const HomeResources = () => {
             <p className="homeresources-description-heading-1">Topics Coverage</p>
             <p className="homeresources-description-text-1">Whitepapers cover quantum computing (20%), AI ethics (15%), space mining prospects (20%), AI in healthcare (15%), and renewable energy strategies (30%).</p>
           </div>
-          <img src={whitepapersImage} alt="whitepapers-image" />
+          <img src={whitepapersImage} alt="Whitepapers preview" width="917" height="332" loading="lazy" />
           <div className="homeresources-description-info-2">
             <div className="homeresources-total">
               <p className="homeresources-description-heading-2">Total Whitepapers</p>
@@ -119,7 +118,7 @@ const HomeResources = () => {
                 <p className="homeresources-description-heading-2">Download Formats</p>
                 <p className="homeresources-description-text-2">PDF format for access.</p>
               </div>
-              <Button onClick={() => navigate("/ebooks")} btnName="Preview" btnIcon={previewIcon} />
+              <Button onClick={() => navigate("/resources?category=Ebooks")} btnName="Preview" btnIcon={previewIcon} />
             </div>
           </div>
           <div className="homeresources-description-info-3">

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#141414" />
+
+  <!-- SEO defaults; pages override them with react-helmet-async, and server.js injects post data for crawlers -->
+  <title>FutureTech Blog | AI News & Insights</title>
+  <meta name="description"
+    content="FutureTech AI News is your passport to a world where machines think, learn, and reshape the future." />
+  <meta property="og:site_name" content="FutureTech Blog" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FutureTech Blog | AI News & Insights" />
+  <meta property="og:description"
+    content="FutureTech AI News is your passport to a world where machines think, learn, and reshape the future." />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Fonts: only the families the design actually uses -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Kumbh+Sans:wght@400..700&display=swap" />
+
+  <!-- Apply the saved or system theme before first paint to avoid a flash -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) { /* localStorage blocked */ }
+    })();
+  </script>
+</head>
+
+<body>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

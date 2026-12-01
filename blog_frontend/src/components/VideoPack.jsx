@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react';
 
 import { fetchAIVideos } from '../api/videos';
 import Title from './Title'
@@ -16,11 +16,9 @@ const VideoPack = () => {
         const loadVideos = async () => {
             try {
                 const data = await fetchAIVideos();
-                const videoArray = Array.isArray(data) ? data : data?.items || [];
-                setVideos(videoArray);
+                setVideos(data);
             } catch (err) {
                 setError(err.message || "Failed to load videos");
-                console.error("Video fetch error:", err);
             } finally {
                 setLoading(false);
             }
@@ -33,12 +31,12 @@ const VideoPack = () => {
         return (
             <div className="videoPack">
                 <Title
-                    tag="Featured videoPack"
+                    tag="Featured Videos"
                     title="Visual Insights for the Modern Viewer"
-                    button={{ text: "View All", href: "videoPack" }}
+                    button={{ text: "View All", href: "/videos" }}
                 />
                 <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--grey-60)' }}>
-                    Ошибка: {error}
+                    Videos are temporarily unavailable. Please try again later.
                 </div>
             </div>
         );
@@ -49,7 +47,7 @@ const VideoPack = () => {
             <Title
                 tag="Featured Videos"
                 title="Visual Insights for the Modern Viewer"
-                button={{ text: "View All", href: "videoPack" }}
+                button={{ text: "View All", href: "/videos" }}
             />
             <div className="videoPack__grid">
                 {loading ? (
@@ -78,7 +76,7 @@ const VideoPack = () => {
                                 </div>
                             </div>
                             <div className="videoPack__info">
-                                <h4 className="videoPack__title">{video.title}</h4>
+                                <h3 className="videoPack__title">{video.title}</h3>
                                 <p className="videoPack__description">{video.description}</p>
                             </div>
                         </div>

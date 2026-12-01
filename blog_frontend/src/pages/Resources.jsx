@@ -1,39 +1,43 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Document, Page, pdfjs } from 'react-pdf';
 
 import { FaFilePdf } from "react-icons/fa";
 
 
 import '../styles/resources.scss';
-import { Title } from '../components';
+import Title from '../components/Title';
+import Pager from '../components/Pager';
+import Seo from '../components/Seo';
 import { fetchAIResources } from '../api/resources';
+import { API_URL } from '../utils/constants';
 
 import videoIconOne from '../assets/icons/videoIconOne.svg';
 import videoIconTwo from '../assets/icons/videoIconTwo.svg';
+import ResourceLink from '../components/ResourceLink';
 import PostSkeleton from '../components/Skeleton';
-import { IoArrowBackCircle, IoArrowForwardCircle } from 'react-icons/io5';
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Bundle the PDF.js worker with the app instead of loading it from a third-party CDN.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+
+const POSTS_PER_PAGE = 6;
+
+export const getPdfProxyUrl = (url) => (url ? `${API_URL}/proxy/pdf?url=${encodeURIComponent(url)}` : null);
+
+const resourceSummary = (resource) => [resource?.tag, resource?.year].filter((part) => part && part !== 'N/A').join(' · ');
+
+const formatDate = (value) =>
+    value ? new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—';
 
 const Resources = () => {
 
+    const [searchParams] = useSearchParams();
     const [resources, setResources] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [filteredResources, setFilteredResources] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
 
-    const [activeCategory, setActiveCategory] = useState("Whitepapers");
-
-    const postsPerPage = 6;
-    const totalPages =
-        filteredResources?.length > postsPerPage
-            ? Math.ceil(filteredResources?.length / postsPerPage)
-            : 1;
-    const currentData = filteredResources?.slice(
-        (currentPage - 1) * postsPerPage,
-        currentPage * postsPerPage
-    );
+    const [activeCategory, setActiveCategory] = useState(searchParams.get('category') || "Whitepapers");
 
     const categories = useMemo(() => {
         const cats = [...new Set(resources.map(r => r.category))];
@@ -53,8 +57,8 @@ const Resources = () => {
                 const data = await fetchAIResources();
 
                 if (mounted) setResources(data);
-            } catch (err) {
-                if (mounted) setError('Не удалось загрузить ресурсы');
+            } catch {
+                if (mounted) setError('Could not load resources. Please try again later.');
             } finally {
                 if (mounted) setLoading(false);
             }
@@ -63,25 +67,21 @@ const Resources = () => {
         return () => { mounted = false; };
     }, []);
 
-    const getPdfProxyUrl = (url) => {
-        if (!url) return null;
-        const backendBase = process.env.NODE_ENV === 'development'
-            ? 'http://localhost:4444'
-            : 'https://your-backend-domain.com';   // ← здесь ваш реальный прод-адрес
+    const filtered = useMemo(
+        () => resources.filter((r) => r.category === activeCategory),
+        [resources, activeCategory]
+    );
+    const [featured1, featured2] = filtered;
 
-        console.log(`${backendBase}/proxy/pdf?url=${encodeURIComponent(url)}`)
+    // "Other resources" = the active category without the two featured items.
+    const otherResources = filtered.slice(2);
+    const totalPages = Math.max(1, Math.ceil(otherResources.length / POSTS_PER_PAGE));
+    const currentData = otherResources.slice((currentPage - 1) * POSTS_PER_PAGE, currentPage * POSTS_PER_PAGE);
 
-        return `${backendBase}/proxy/pdf?url=${encodeURIComponent(url)}`;
+    const changeCategory = (category) => {
+        setActiveCategory(category);
+        setCurrentPage(1);
     };
-
-    const filtered = resources.filter(r => r.category === activeCategory);
-
-    const featured1 = filtered[0];
-    const featured2 = filtered[1];
-
-    useEffect(() => {
-        setFilteredResources(resources.filter(r => ![featured1, featured2].includes(r.id)))
-    }, [resources, featured1, featured2]);
 
     if (error) {
         return <ErrorState message={error} />;
@@ -89,12 +89,16 @@ const Resources = () => {
 
     return (
         <div className='resources'>
+            <Seo
+                title="Resources"
+                description="Whitepapers, reports and ebooks about artificial intelligence and machine learning, with PDF previews."
+            />
             <div className="resources__banner">
                 <div className="top-block">
                     <div className="banner">
-                        <h1>Unlock a World of</h1>
+                        <h1>Unlock a World of <span className="visually-hidden">Knowledge</span></h1>
                         <div className="subbanner">
-                            <h1>Knowledge</h1>
+                            <p className="banner-heading" aria-hidden="true">Knowledge</p>
                             <p>Dive deep into the AI universe with our collection of insightful podcasts. Explore the latest trends, breakthroughs, and discussions on artificial intelligence. Whether you're an enthusiast or a professional, our AI podcasts offer a gateway to knowledge and innovation.</p>
                         </div>
                     </div>
@@ -118,17 +122,18 @@ const Resources = () => {
                     </div>
                 </div>
             </div>
-            <Title tag="Dive into the Details" title="In-Depth Reports and Analysis" buttons={categories} activeCategory={activeCategory} onCategoryChange={setActiveCategory} />
+            <Title tag="Dive into the Details" title="In-Depth Reports and Analysis" buttons={categories} activeCategory={activeCategory} onCategoryChange={changeCategory} />
             {loading ? (<PostSkeleton variant="recent-resources" />) : (
                 <div className='recent-resources'>
                     <div className="recent-resources-title-1">
                         <div className="recent-resources-title-container">
-                            <img src={videoIconOne} alt="video-icon" />
+                            <img src={videoIconOne} alt="" />
                             <div className="recent-resources-title-content">
                                 <h4 className='recent-resources-heading'>{featured1?.category}</h4>
-                                <p className='recent-resources-paragraph'>Provides technical specifications and requirements for implementing quantum computing systems.</p>
+                                <p className='recent-resources-paragraph'>{resourceSummary(featured1)}</p>
                             </div>
                         </div>
+                        <ResourceLink resource={featured1} />
                     </div>
                     <div className="recent-resources-description-1">
                         {featured1 && (
@@ -138,7 +143,6 @@ const Resources = () => {
                                     loading={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
                                     error={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
                                     noData={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
-                                    onLoadError={console.error}
                                 >
                                     <Page
                                         pageNumber={1}
@@ -159,11 +163,7 @@ const Resources = () => {
                         <div className="recent-resources-description-info-2">
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Published Date</p>
-                                <p className="recent-resources-description-text-2">{new Date(featured1?.publishedAt).toLocaleDateString('en-US', {
-                                    month: 'long',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                })}</p>
+                                <p className="recent-resources-description-text-2">{formatDate(featured1?.publishedAt)}</p>
                             </div>
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Category</p>
@@ -171,7 +171,7 @@ const Resources = () => {
                             </div>
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Author</p>
-                                <p className="recent-resources-description-text-2">{featured1?.author.split(",").slice(0, 3).join(",")}</p>
+                                <p className="recent-resources-description-text-2">{featured1?.author?.split(",").slice(0, 3).join(",")}</p>
                             </div>
 
                         </div>
@@ -180,21 +180,22 @@ const Resources = () => {
 
                     <div className="recent-resources-title-2">
                         <div className="recent-resources-title-container">
-                            <img src={videoIconTwo} alt="video-icon" />
+                            <img src={videoIconTwo} alt="" />
                             <div className="recent-resources-title-content">
                                 <h4 className='recent-resources-heading'>{featured2?.category}</h4>
-                                <p className='recent-resources-paragraph'>Explores Mars colonization, asteroid resource potential, and space tourism.</p>
+                                <p className='recent-resources-paragraph'>{resourceSummary(featured2)}</p>
                             </div>
                         </div>
+                        <ResourceLink resource={featured2} />
                     </div>
                     <div className="recent-resources-description-2">
                         {featured2 && (
                             <div className="pdf-preview">
                                 <Document
                                     file={getPdfProxyUrl(featured2.link)}
-                                    loading="Загрузка страницы..."
-                                    error="Не удалось загрузить PDF"
-                                    onLoadError={console.error}
+                                    loading={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
+                                    error={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
+                                    noData={<FaFilePdf size={150} color='var(--avatar-icon-color)' />}
                                 >
                                     <Page
                                         pageNumber={1}
@@ -215,19 +216,15 @@ const Resources = () => {
                         <div className="recent-resources-description-info-2">
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Published Date</p>
-                                <p className="recent-resources-description-text-2">{new Date(featured1?.publishedAt).toLocaleDateString('en-US', {
-                                    month: 'long',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                })}</p>
+                                <p className="recent-resources-description-text-2">{formatDate(featured2?.publishedAt)}</p>
                             </div>
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Category</p>
-                                <p className="recent-resources-description-text-2">{featured1?.tag}</p>
+                                <p className="recent-resources-description-text-2">{featured2?.tag}</p>
                             </div>
                             <div className="recent-resources-total">
                                 <p className="recent-resources-description-heading-2">Author</p>
-                                <p className="recent-resources-description-text-2">{featured1?.author.split(",").slice(0, 3).join(",")}</p>
+                                <p className="recent-resources-description-text-2">{featured2?.author?.split(",").slice(0, 3).join(",")}</p>
                             </div>
 
                         </div>
@@ -243,6 +240,7 @@ const Resources = () => {
             {
                 loading ? (<PostSkeleton variant="other-resources" />) : (
                     <div className="other-resources">
+                        {currentData.length === 0 && <p className="resources-empty">No other resources in this category yet.</p>}
                         {currentData.map((resource) => (
                             <div className="other-resources-description" key={resource?.id}>
                                 <div className="pdf-mini-preview">
@@ -264,59 +262,30 @@ const Resources = () => {
                                     <p className="other-resources-description-heading">{resource?.title}</p>
                                     <p className="other-resources-description-text">{resource?.description ? resource?.description : "No description"}</p>
                                 </div>
+                                <ResourceLink resource={resource} />
 
                             </div>
                         ))}
                     </div>
                 )
             }
-            {filteredResources?.length > 6 && (
-                <div className="pagination">
-                    <IoArrowBackCircle
-                        onClick={
-                            currentPage > 1
-                                ? () => setCurrentPage((prev) => prev - 1)
-                                : undefined
-                        }
-                        style={{
-                            cursor: currentPage === 1 ? "not-allowed" : "pointer",
-                            opacity: currentPage === 1 ? 0.5 : 1,
-                            fontSize: "45px",
-                        }}
-                    />
-                    <span>
-                        {currentPage} / {totalPages}
-                    </span>
-                    <IoArrowForwardCircle
-                        onClick={
-                            currentPage < totalPages
-                                ? () => setCurrentPage((prev) => prev + 1)
-                                : undefined
-                        }
-                        style={{
-                            cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-                            opacity: currentPage === totalPages ? 0.5 : 1,
-                            fontSize: "45px",
-                        }}
-                    />
-                </div>
-            )}
+            <Pager currentPage={currentPage} totalPages={totalPages} onChange={setCurrentPage} />
         </div>
     )
 }
 
 export default Resources
 
-const ErrorState = ({ message, onRetry }) => (
+const ErrorState = ({ message }) => (
     <div className="resources-error-container">
         <div className="error-content">
             <div className="icon-stack">
                 <FaFilePdf className="pdf-base" />
                 <div className="error-badge">!</div>
             </div>
-            <h3>Oops! Something went wrong</h3>
+            <h1>Oops! Something went wrong</h1>
             <p>{message}</p>
-            <button onClick={() => window.location.reload()} className="retry-button">
+            <button type="button" onClick={() => window.location.reload()} className="retry-button">
                 Try Again
             </button>
         </div>

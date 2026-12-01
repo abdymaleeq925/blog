@@ -1,26 +1,27 @@
 import mongoose from 'mongoose';
-import { Schema } from 'mongoose';
 
-const UserSchema = new Schema(
-    {
-        fullName: {
-            type: String,
-            required: true
-        },
-        email: {
-            type: String,
-            required: true,
-            unique: true
-        },
-        passwordHash: {
-            type: String,
-            required: true
-        },
-        avatarUrl: { type: String }
+const UserSchema = new mongoose.Schema(
+  {
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
     },
-    {
-        timestamps: true
-    }
-)
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    passwordHash: {
+      type: String,
+      required: true,
+      // Never returned unless explicitly requested with .select('+passwordHash').
+      select: false,
+    },
+    avatarUrl: { type: String },
+  },
+  { timestamps: true }
+);
 
 export default mongoose.model('User', UserSchema);

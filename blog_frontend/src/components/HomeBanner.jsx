@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from './ui/Button';
@@ -46,12 +45,12 @@ const HomeBanner = () => {
           </div>
         </div>
         <div className="block block-2">
-          <img src={abstractImage} alt="abstract-image" className="block-2-abstract" />
+          <img src={abstractImage} alt="" className="block-2-abstract" />
           <div className="block-2-avatars">
-            <img src={avatar1} alt="avatar" className="avatar-list" />
-            <img src={avatar2} alt="avatar" className="avatar-list" />
-            <img src={avatar3} alt="avatar" className="avatar-list" />
-            <img src={avatar4} alt="avatar" className="avatar-list" />
+            <img src={avatar1} alt="" className="avatar-list" />
+            <img src={avatar2} alt="" className="avatar-list" />
+            <img src={avatar3} alt="" className="avatar-list" />
+            <img src={avatar4} alt="" className="avatar-list" />
           </div>
           <div className="block-2-text-container">
             <h4 className="hero-heading-2">Explore 1000+ resources</h4>
@@ -63,35 +62,35 @@ const HomeBanner = () => {
       </div>
       <div className="bottom-section">
         <div className="block block-6">
-          <img src={latestNewsIcon} alt="latest-news-icon" className="hero-icon-678" />
+          <img src={latestNewsIcon} alt="" className="hero-icon-678" />
           <div className="hero-text-container-678">
             <div className="hero-text-678">
               <p className="hero-heading-678">Latest Posts Updates</p>
               <p className="hero-paragraph-678">Stay Current</p>
             </div>
-            <Button btnIcon={exploreCircleIcon} onClick={() => navigate("/posts")} />
+            <Button btnIcon={exploreCircleIcon} ariaLabel="Open latest posts" onClick={() => navigate("/posts")} />
           </div>
           <p className="hero-text-678">Over 1,000 articles published monthly</p>
         </div>
         <div className="block block-7">
-          <img src={expertIcon} alt="expert-icon" className="hero-icon-678" />
+          <img src={expertIcon} alt="" className="hero-icon-678" />
           <div className="hero-text-container-678">
             <div className="hero-text-678">
               <p className="hero-heading-678">Expert Videos</p>
               <p className="hero-paragraph-678">Trusted Insights</p>
             </div>
-            <Button btnIcon={exploreCircleIcon} onClick={() => navigate("/videos")} />
+            <Button btnIcon={exploreCircleIcon} ariaLabel="Open expert videos" onClick={() => navigate("/videos")} />
           </div>
           <p className="hero-text-678">20+ renowned AI experts on our team</p>
         </div>
         <div className="block block-8">
-          <img src={readershipIcon} alt="readership-icon" className="hero-icon-678" />
+          <img src={readershipIcon} alt="" className="hero-icon-678" />
           <div className="hero-text-container-678">
             <div className="hero-text-678">
               <p className="hero-heading-678">Global Readership</p>
               <p className="hero-paragraph-678">Worldwide Impact</p>
             </div>
-            <Button btnIcon={exploreCircleIcon} onClick={() => navigate("/resources")} />
+            <Button btnIcon={exploreCircleIcon} ariaLabel="Open resources" onClick={() => navigate("/resources")} />
           </div>
           <p className="hero-text-678">2 million monthly readers</p>
         </div>

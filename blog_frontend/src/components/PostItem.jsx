@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import dayjs from "dayjs";
 
@@ -16,22 +15,28 @@ import "../styles/postItem.scss";
 
 const DefaultAvatar = ({ className = "" }) => (
   <svg
+    aria-hidden="true"
     className={className}
     viewBox="0 0 35 35"
     fill="currentColor"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <g id="SVGRepo_iconCarrier">
+    <g>
       <path d="M17.5,16.383a8.067,8.067,0,1,1,8.067-8.067A8.076,8.076,0,0,1,17.5,16.383Zm0-13.633a5.567,5.567,0,1,0,5.567,5.566A5.573,5.573,0,0,0,17.5,2.75Z" />
       <path d="M31.477,34.75a1.25,1.25,0,0,1-1.23-1.037A12.663,12.663,0,0,0,17.5,22.852,12.663,12.663,0,0,0,4.753,33.713a1.25,1.25,0,0,1-2.464-.426A15.1,15.1,0,0,1,17.5,20.352,15.1,15.1,0,0,1,32.711,33.287a1.25,1.25,0,0,1-1.02,1.444A1.2,1.2,0,0,1,31.477,34.75Z" />
     </g>
   </svg>
 );
 
+/** Top-level comments plus their direct replies (deeper levels are not loaded in the list). */
+export const countComments = (comments = []) =>
+  comments.reduce((sum, comment) => sum + 1 + (comment.replies?.length || 0), 0);
+
 const PostItem = ({ type = "", isLoading, post, userId }) => {
-  const totalComments = post?.comments.reduce((sum, comment) => {
-    return sum + 1 + (comment.replies ? comment.replies.length : 0);
-  }, 0);
+  const totalComments = countComments(post?.comments);
+  const likesCount = post?.likes?.length || 0;
+  const sharesCount = (post?.shares?.length || 0) + (post?.anonSharesCount || 0);
+  const isLiked = Boolean(userId) && post?.likes?.some((like) => like._id === userId);
 
   if (isLoading) {
     return <PostSkeleton variant={type} />;
@@ -46,7 +51,7 @@ const PostItem = ({ type = "", isLoading, post, userId }) => {
               <img
                 className="post-image"
                 src={`${API_URL}${post.imageUrl}`}
-                alt={post.title || "post image"}
+                alt=""
                 loading="lazy"
               />
             ) : (
@@ -59,7 +64,7 @@ const PostItem = ({ type = "", isLoading, post, userId }) => {
               <img
                 className="author-avatar"
                 src={`${API_URL}${post.user.avatarUrl}`}
-                alt={`${post.user.fullName} avatar`}
+                alt=""
                 loading="lazy"
               />
             ) : (
@@ -69,8 +74,8 @@ const PostItem = ({ type = "", isLoading, post, userId }) => {
               <p className="author-name">{post?.user?.fullName}</p>
               <p className="post-item-topic">{post?.category || "Uncategorized"}</p>
             </div>
-            <Link className="action-btn mobile-action-btn" to={`/posts/post-detail/${post?._id}`}>
-              View Blog <img src={exploreIcon} alt="explore" />
+            <Link className="action-btn mobile-action-btn" to={`/posts/post-detail/${post?._id}`} aria-label={`View blog: ${post?.title}`}>
+              View Blog <img src={exploreIcon} alt="" />
             </Link>
           </div>
         )}
@@ -83,7 +88,7 @@ const PostItem = ({ type = "", isLoading, post, userId }) => {
           )}
 
           <div className="post-item-context">
-            <h2 className="post-item-title">{post?.title}</h2>
+            <h3 className="post-item-title">{post?.title}</h3>
             {type === "" ? (
               <article className="post-item-description">
                 {post?.text?.replace(/#+ /g, '').replace(/\n/g, ' ').replace(/\s+/g, ' ')}
@@ -116,34 +121,30 @@ const PostItem = ({ type = "", isLoading, post, userId }) => {
 
           <div className="cta-icons">
             <div className="cta-btns">
-              <button className="cta-btn">
-                {post?.likes?.some((like) => like._id === userId) ? (
-                  <img src={likedIcon} alt="liked" />
-                ) : (
-                  <img src={likeIcon} alt="like" />
-                )}
-                {post?.likes?.length}
-              </button>
-              <button className="cta-btn">
-                <img src={commentIcon} alt="comment" />
-                {totalComments}
-              </button>
-              <button className="cta-btn">
-                <img src={shareIcon} alt="share" />
-                {post?.shares?.length}
-              </button>
+              <span className="cta-btn" aria-label={`${likesCount} likes`}>
+                <img src={isLiked ? likedIcon : likeIcon} alt="" aria-hidden="true" />
+                <span aria-hidden="true">{likesCount}</span>
+              </span>
+              <span className="cta-btn" aria-label={`${totalComments} comments`}>
+                <img src={commentIcon} alt="" aria-hidden="true" />
+                <span aria-hidden="true">{totalComments}</span>
+              </span>
+              <span className="cta-btn" aria-label={`${sharesCount} shares`}>
+                <img src={shareIcon} alt="" aria-hidden="true" />
+                <span aria-hidden="true">{sharesCount}</span>
+              </span>
             </div>
             {
               type !== "" && (
-                <Link className="action-btn" to={`/posts/post-detail/${post?._id}`}>Read More {type === "list" && <img src={exploreIcon} alt="explore" />}</Link>
+                <Link className="action-btn" to={`/posts/post-detail/${post?._id}`} aria-label={`Read more: ${post?.title}`}>Read More {type === "list" && <img src={exploreIcon} alt="" />}</Link>
               )
             }
           </div>
         </div>
 
         {type === "" && (
-          <Link className="action-btn desktop-action-btn" to={`/posts/post-detail/${post?._id}`}>
-            View Blog <img src={exploreIcon} alt="explore" />
+          <Link className="action-btn desktop-action-btn" to={`/posts/post-detail/${post?._id}`} aria-label={`View blog: ${post?.title}`}>
+            View Blog <img src={exploreIcon} alt="" />
           </Link>
         )}
       </div>

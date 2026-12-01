@@ -233,7 +233,7 @@
           }
 
           span {
-            color: var(--yellow-55);
+            color: var(--accent-text);
           }
         }
 
@@ -538,7 +538,7 @@
 
     .hero-heading-678 {
       font-family: Inter;
-      color: white;
+      color: var(--text-color);
       font-weight: 500;
       font-size: 1.25rem;
       line-height: 150%;
@@ -941,7 +941,7 @@
   }
 
   .filter-btn.active {
-    color: white;
+    color: var(--text-color);
     background-color: var(--dark-10);
   }
 
@@ -1230,7 +1230,7 @@
     font-weight: 600;
     font-size: 2.5rem;
     line-height: 1.4;
-    color: var(--white);
+    color: var(--text-color);
 
     @include respond-to("xl") {
       font-size: 1.875rem;
