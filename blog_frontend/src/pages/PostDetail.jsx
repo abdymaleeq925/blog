@@ -1,18 +1,17 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Helmet } from 'react-helmet-async';
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import ReactMarkdown from "react-markdown";
 import Modal from "react-modal";
 import { toast } from 'react-toastify';
 
-import ClearIcon from "@mui/icons-material/Clear";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from '@mui/icons-material/Delete';
-import TelegramIcon from "@mui/icons-material/Telegram";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import EmailIcon from "@mui/icons-material/Email";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ClearIcon from "@mui/icons-material/esm/Clear";
+import EditIcon from "@mui/icons-material/esm/Edit";
+import DeleteIcon from '@mui/icons-material/esm/Delete';
+import TelegramIcon from "@mui/icons-material/esm/Telegram";
+import WhatsAppIcon from "@mui/icons-material/esm/WhatsApp";
+import EmailIcon from "@mui/icons-material/esm/Email";
+import ContentCopyIcon from "@mui/icons-material/esm/ContentCopy";
 
 import likedIcon from "../assets/icons/likedIcon.svg";
 import likeIcon from "../assets/icons/likeIcon.svg";
@@ -21,15 +20,18 @@ import shareIcon from "../assets/icons/shareIcon.svg";
 import arrowDownIcon from "../assets/icons/arrowDownIcon.svg";
 import exploreIcon from '../assets/icons/exploreIcon.svg';
 
-import { PostItem } from "../components";
+import PostItem from "../components/PostItem";
 import Comment from "../components/Comment";
+import Seo from "../components/Seo";
+import Loader from "../components/Loader";
 import { Button } from "../components/ui/Button";
 import { calculateReadingTime } from "../utils/readingTime";
-import { API_URL } from "../utils/constants";
-import { generateTableOfContents, scrollToHeading } from "../utils/tableOfContents";
+import { API_URL, SITE_NAME, SITE_URL } from "../utils/constants";
+import { generateTableOfContents, scrollToHeading, slugify } from "../utils/tableOfContents";
 import {
   useGetOnePostQuery,
   useGetPostsQuery,
+  useAddViewMutation,
   useLikeTogglePostMutation,
   useShareTogglePostMutation,
   useToggleCommentMutation,
@@ -40,466 +42,418 @@ import {
 
 import "../styles/postDetail.scss";
 
-Modal.setAppElement("#root");
+if (typeof document !== 'undefined' && document.getElementById('root')) {
+  Modal.setAppElement("#root");
+}
+
+const extractText = (node) => {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join('');
+  if (node?.props?.children) return extractText(node.props.children);
+  return '';
+};
+
+/** Headings get ids so the table of contents can scroll to them. */
+const headingWithId = (Tag) => {
+  const Heading = ({ node, children, ...props }) => (
+    <Tag id={slugify(extractText(children))} {...props}>{children}</Tag>
+  );
+  return Heading;
+};
+
+const MARKDOWN_COMPONENTS = {
+  h1: headingWithId('h2'), // the page already has the post title as <h1>
+  h2: headingWithId('h2'),
+  h3: headingWithId('h3'),
+  h4: headingWithId('h4'),
+  h5: headingWithId('h5'),
+  h6: headingWithId('h6'),
+};
+
+/** Up to 3 other posts, same category first, newest first. */
+export const pickSimilarPosts = (posts = [], current) => {
+  const others = [...posts].reverse().filter((post) => post._id !== current?._id);
+  const sameCategory = others.filter((post) => post.category === current?.category);
+  const rest = others.filter((post) => post.category !== current?.category);
+  return [...sameCategory, ...rest].slice(0, 3);
+};
+
+const formatDate = (value) =>
+  value
+    ? new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    : '—';
 
 const PostDetail = () => {
-
   const { postId } = useParams();
   const navigate = useNavigate();
   const contentRef = useRef(null);
+  const viewedRef = useRef(null);
 
   const userId = useSelector((state) => state?.auth?.data?._id);
   const isLoggedIn = useSelector((state) => state?.auth?.isLoggedIn);
 
-  const { data, refetch, isFetching } = useGetOnePostQuery(postId);
+  const { data: post, isLoading, isError, error, refetch } = useGetOnePostQuery(postId);
   const { data: postList } = useGetPostsQuery();
+  const [addView] = useAddViewMutation();
   const [likeTogglePost] = useLikeTogglePostMutation();
   const [shareTogglePost] = useShareTogglePostMutation();
-  const [toggleComment] = useToggleCommentMutation();
+  const [toggleComment, { isLoading: isSendingComment }] = useToggleCommentMutation();
   const [likeToggleComment] = useLikeToggleCommentMutation();
   const [replyToggleComment] = useReplyToggleCommentMutation();
-  const [removePost] = useRemovePostMutation();
+  const [removePost, { isLoading: isDeleting }] = useRemovePostMutation();
 
   const [state, setState] = useState({
-    post: null,
     commentLikes: {},
     comment: "",
     replyComment: "",
     isFullText: false,
     isReplyOpen: {},
   });
+  const [likes, setLikes] = useState(null);
+  const [shareCount, setShareCount] = useState(null);
+  const [viewsCount, setViewsCount] = useState(null);
   const [showReadMoreButton, setShowReadMoreButton] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [commentToDelete, setCommentToDelete] = useState(null);
 
-  const openModal = (type) => setActiveModal(type);
-  const closeModal = () => setActiveModal(null);
+  const closeModal = () => {
+    setActiveModal(null);
+    setCommentToDelete(null);
+  };
 
-  const shareUrl = window.location.href;
-  const shareText = `Check my post "${state.post?.title}"`;
-
-  const notify = (message) => {
-    toast.success(message);
-  }
-
+  const shareUrl = `${SITE_URL}/posts/post-detail/${postId}`;
+  const shareText = `Check out this post "${post?.title || ''}"`;
   const shareLinks = {
-    whatsapp: `https://wa.me/?text=${encodeURIComponent(shareText + " " + shareUrl)}`,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
     telegram: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`,
-    gmail: `https://mail.google.com/mail/?view=cm&fs=1&tf=cm` +
-       `&to=abdymalikbatyrkulov@gmail.com` +
-       `&su=${encodeURIComponent("Interesting post to check out")}` +
-       `&body=${encodeURIComponent(
-         `Hi!\n\n${shareText} at ${shareUrl}\n\nCheers!`
-       )}`
+    gmail:
+      `https://mail.google.com/mail/?view=cm&fs=1` +
+      `&su=${encodeURIComponent("Interesting post to check out")}` +
+      `&body=${encodeURIComponent(`Hi!\n\n${shareText} at ${shareUrl}\n\nCheers!`)}`,
+  };
+
+  // Count a view once per opened post (not on every refetch).
+  useEffect(() => {
+    if (viewedRef.current === postId) return;
+    viewedRef.current = postId;
+    addView(postId)
+      .unwrap()
+      .then((res) => setViewsCount(res.viewsCount))
+      .catch(() => {});
+  }, [postId, addView]);
+
+  // Reset local overrides when the post data changes.
+  useEffect(() => {
+    setLikes(null);
+    setShareCount(null);
+    if (!post?.comments) return;
+    const commentLikes = {};
+    const collect = (comment) => {
+      commentLikes[comment._id] = comment.likes || [];
+      comment.replies?.forEach(collect);
+    };
+    post.comments.forEach(collect);
+    setState((prev) => ({ ...prev, commentLikes }));
+  }, [post]);
+
+  useEffect(() => {
+    if (contentRef.current) {
+      setShowReadMoreButton(contentRef.current.scrollHeight > 600);
+    }
+  }, [post?.text]);
+
+  const readingTime = useMemo(() => calculateReadingTime(post?.text), [post?.text]);
+  const tableOfContents = useMemo(() => generateTableOfContents(post?.text), [post?.text]);
+  const similarPosts = useMemo(() => pickSimilarPosts(postList?.posts, post), [postList?.posts, post]);
+
+  const currentLikes = likes ?? post?.likes ?? [];
+  const isLiked = currentLikes.some((like) => like._id === userId);
+  const totalShares = shareCount ?? (post?.shares?.length || 0) + (post?.anonSharesCount || 0);
+  const isClipped = showReadMoreButton && !state.isFullText;
+  const isAuthor = Boolean(userId) && userId === post?.user?._id;
+
+  const goToLogin = () => navigate('/profile/registration', { state: { from: `/posts/post-detail/${postId}` } });
+
+  const handleToggleLikePost = async () => {
+    if (!isLoggedIn) return goToLogin();
+    const previous = currentLikes;
+    const optimistic = isLiked
+      ? previous.filter((like) => like._id !== userId)
+      : [...previous, { _id: userId }];
+    setLikes(optimistic);
+    try {
+      const response = await likeTogglePost({ postId, state: !isLiked }).unwrap();
+      setLikes(response.likes);
+    } catch {
+      setLikes(previous);
+      toast.error("Could not update the like. Please try again.");
+    }
+    return undefined;
+  };
+
+  const handleSharePost = async () => {
+    const alreadyShared = userId && post?.shares?.some((user) => user._id === userId);
+    if (alreadyShared) return;
+    try {
+      const updated = await shareTogglePost({ postId }).unwrap();
+      setShareCount((updated.shares?.length || 0) + (updated.anonSharesCount || 0));
+    } catch {
+      // sharing still works even if the counter fails
+    }
   };
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      notify("Link copied to clipboard!");
-      
-      await handleToggleSharePost(); 
-      
-      closeModal("share"); 
+      toast.success("Link copied to clipboard!");
+      await handleSharePost();
+      closeModal();
+    } catch {
+      toast.error("Could not copy the link");
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!state.comment.trim()) return;
+    try {
+      await toggleComment({ postId, commentText: state.comment, booleanState: true }).unwrap();
+      setState((prev) => ({ ...prev, comment: "" }));
     } catch (err) {
-      console.error("Failed to copy!", err);
+      toast.error(err?.data?.errors?.[0]?.msg || "Could not send the comment");
     }
   };
 
-  const isLiked = state.post?.likes?.some((like) => like._id === userId);
-
-  const readingTime = useMemo(() => {
-    return state.post?.text ? calculateReadingTime(state.post.text) : 1;
-  }, [state.post?.text]);
-
-  const tableOfContents = useMemo(() => {
-    return state.post?.text ? generateTableOfContents(state.post.text) : [];
-  }, [state.post?.text]);
-
-  const recentList = postList
-    ? postList?.posts.filter((el) => el._id !== postId).length > 3
-      ? postList?.posts
-        .filter((el) => el._id !== postId)
-        .slice(-3)
-        .reverse()
-      : [...postList?.posts]?.filter((el) => el._id !== postId).reverse()
-    : [];
-
-  useEffect(() => {
-    if (contentRef.current) {
-      const hasOverflow = contentRef.current.scrollHeight > 600;
-      setShowReadMoreButton(hasOverflow);
-    }
-  }, [state?.post?.text]);
-
-  const isClipped = showReadMoreButton && !state.isFullText;
-
-  useEffect(() => {
-    setState((prev) => ({ ...prev, post: data }));
-  }, [data]);
-
-  useEffect(() => {
-    if (!data?.comments) return;
-
-    const newCommentLikes = {};
-
-    const collect = (comment) => {
-      newCommentLikes[comment._id] = comment.likes || [];
-      comment.replies?.forEach(collect);
-    };
-
-    data.comments.forEach(collect);
-
-    setState((prev) => ({ ...prev, commentLikes: newCommentLikes }));
-  }, [data?.comments]);
-
-  const handleToggleLikePost = async (shouldLike) => {
-    // Сохраняем старые лайки на случай ошибки
-    const oldLikes = [...(state.post?.likes || [])];
-
-    // Создаем новый массив лайков локально
-    const newLikes = shouldLike
-      ? [...oldLikes, { _id: userId }] // Добавляем временный объект лайка
-      : oldLikes.filter(like => like._id !== userId); // Удаляем лайк
-
-    // Обновляем экран мгновенно
-    setState(prev => ({
-      ...prev,
-      post: { ...prev.post, likes: newLikes }
-    }));
-
+  const handleLikeToggleComment = async (booleanState, commentId, parentComment) => {
     try {
-      const response = await likeTogglePost({ postId, userId, state: shouldLike }).unwrap();
-      // Синхронизируем с финальным ответом сервера (там будут полные данные лайка)
-      setState(prev => ({
-        ...prev,
-        post: { ...prev.post, likes: response.likes }
-      }));
-    } catch (error) {
-      // Если ошибка — откатываем изменения
-      setState(prev => ({
-        ...prev,
-        post: { ...prev.post, likes: oldLikes }
-      }));
-      console.error("Error liking post:", error);
-    }
-  };
-
-  const handleToggleSharePost = async () => {
-
-    const alreadyShared = state.post.shares?.some(u => u._id === userId) ?? false;
-    if (alreadyShared) return;
-
-    try {
-      const updatedPost = await shareTogglePost({ postId, userId }).unwrap();
-      setState(prev => ({ ...prev, post: updatedPost }));
-    } catch (error) {
-      console.error("Error updating share count:", error);
-    }
-  };
-
-  const generateHeadingId = (children) => {
-    if (!children) return '';
-
-    // Извлекаем текст из всех дочерних элементов
-    const extractText = (node) => {
-      if (typeof node === 'string') return node;
-      if (typeof node === 'number') return String(node);
-      if (Array.isArray(node)) {
-        return node.map(extractText).join('');
-      }
-      if (node && node.props && node.props.children) {
-        return extractText(node.props.children);
-      }
-      return '';
-    };
-
-    const text = extractText(children);
-    return text
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .trim();
-  };
-
-  const components = {
-    h1: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h1 id={id} {...props}>{children}</h1>;
-    },
-    h2: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h2 id={id} {...props}>{children}</h2>;
-    },
-    h3: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h3 id={id} {...props}>{children}</h3>;
-    },
-    h4: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h4 id={id} {...props}>{children}</h4>;
-    },
-    h5: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h5 id={id} {...props}>{children}</h5>;
-    },
-    h6: ({ node, children, ...props }) => {
-      const id = generateHeadingId(children);
-      return <h6 id={id} {...props}>{children}</h6>;
-    },
-  };
-
-  const handleToggleComment = async (booleanState, commentId) => {
-    try {
-      const response = await toggleComment({
-        postId,
-        userId,
-        commentText: state.comment,
-        booleanState,
-        commentId,
-      }).unwrap();
-      if (response) {
+      const response = await likeToggleComment({ postId, commentId, booleanState, parentComment }).unwrap();
+      const updatedComment = parentComment
+        ? response
+        : response?.comments?.find((comment) => comment._id === commentId);
+      if (updatedComment) {
         setState((prev) => ({
           ...prev,
-          post: {
-            ...prev.post,
-            comments: booleanState
-              ? [...(prev.comments || []), response.comment]
-              : (prev.comments || [])?.filter(
-                (comment) => comment?._id !== commentId
-              ),
-          },
-          comment: "",
-          isModalOpen: false,
+          commentLikes: { ...prev.commentLikes, [commentId]: updatedComment.likes || [] },
         }));
-      } else {
-        console.error("Dislike error");
       }
-    } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      refetch();
-    }
-  };
-
-  const handleLikeToggleComment = async (
-    booleanState,
-    commentId,
-    parentComment
-  ) => {
-    try {
-      const response = await likeToggleComment({
-        postId,
-        userId,
-        commentId,
-        booleanState,
-        parentComment,
-      }).unwrap();
-      if (response) {
-        console.log("check", response);
-        const updatedComment = parentComment
-          ? response
-          : response?.comments?.find((comment) => comment._id === commentId);
-        console.log("updatedComment", updatedComment);
-        if (updatedComment) {
-          setState((prev) => ({
-            ...prev,
-            commentLikes: {
-              ...prev.commentLikes,
-              [commentId]: updatedComment.likes || [],
-            },
-          }));
-        }
-      } else {
-        console.error("Comment Like error");
-      }
-    } catch (error) {
-      console.error("Error:", error);
+    } catch {
+      toast.error("Could not update the like");
     }
   };
 
   const handleReplyToggle = (commentId) => {
-    setState((prevState) => ({
-      ...prevState,
-      isReplyOpen: prevState.isReplyOpen[commentId]
-        ? {}
-        : { [commentId]: true },
+    setState((prev) => ({
+      ...prev,
+      replyComment: "",
+      isReplyOpen: prev.isReplyOpen[commentId] ? {} : { [commentId]: true },
     }));
   };
 
-  const handleReply = async (booleanState, commentId, replyId) => {
+  const handleReply = async (commentId, replyId) => {
+    if (!state.replyComment.trim()) return;
     try {
-      const response = await replyToggleComment({
+      await replyToggleComment({
         postId,
         commentId,
-        userId,
         commentText: state.replyComment,
-        booleanState,
+        booleanState: true,
         replyId,
-      });
-
-      if (response) {
-        // Обновляем массив replies в зависимости от booleanState
-        setState((prevPost) => {
-          const updatedComments = prevPost?.comments?.map((comment) => {
-            if (comment._id === commentId) {
-              // Если комментарий был удален, удаляем его из replies
-              return {
-                ...comment,
-                replies: comment.replies.filter(
-                  (reply) => reply._id !== replyId
-                ) || [],
-              };
-            }
-            return comment;
-          });
-
-          const updatedIsReplyOpen = { ...prevPost.isReplyOpen };
-          updatedIsReplyOpen[commentId] = false; // Закрываем textarea для commentId
-          if (replyId) {
-            updatedIsReplyOpen[replyId] = false; // Закрываем textarea для replyId
-          }
-
-          return {
-            ...prevPost,
-            comments: updatedComments,
-            replyComment: "",
-            isReplyOpen: updatedIsReplyOpen,
-          };
-        });
-      }
-    } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      refetch();
+      }).unwrap();
+      setState((prev) => ({ ...prev, replyComment: "", isReplyOpen: {} }));
+    } catch (err) {
+      toast.error(err?.data?.errors?.[0]?.msg || "Could not send the reply");
     }
   };
 
-  const handleDeletePost = () => {
-    removePost(postId);
-    closeModal();
-    navigate('/');
-    notify("Post has been deleted");
+  const askDeleteComment = (comment) => {
+    setCommentToDelete(comment);
+    setActiveModal("delete-comment");
+  };
+
+  const handleDeleteComment = async () => {
+    const comment = commentToDelete;
+    if (!comment) return;
+    try {
+      if (comment.parentCommentId) {
+        await replyToggleComment({
+          postId,
+          commentId: comment.parentCommentId,
+          replyId: comment._id,
+          booleanState: false,
+        }).unwrap();
+      } else {
+        await toggleComment({ postId, commentId: comment._id, booleanState: false }).unwrap();
+      }
+      toast.success("Comment deleted");
+    } catch {
+      toast.error("Could not delete the comment");
+    } finally {
+      closeModal();
+    }
+  };
+
+  const handleDeletePost = async () => {
+    try {
+      await removePost(postId).unwrap();
+      closeModal();
+      toast.success("Post has been deleted");
+      navigate('/');
+    } catch {
+      toast.error("Could not delete the post");
+    }
+  };
+
+  if (isLoading) return <Loader label="Loading post…" />;
+
+  if (isError || !post) {
+    const notFound = error?.status === 404;
+    return (
+      <div className="error-state" role="alert">
+        <Seo title={notFound ? "Post not found" : "Error"} noindex />
+        <h1>{notFound ? "Post not found" : "Could not load the post"}</h1>
+        <p>{notFound ? "It may have been deleted or the link is wrong." : "Please check your connection and try again."}</p>
+        {notFound ? (
+          <Button btnName="All posts" onClick={() => navigate('/posts')} btnIcon={exploreIcon} />
+        ) : (
+          <Button btnName="Try again" onClick={refetch} />
+        )}
+      </div>
+    );
   }
 
-  if(isFetching) return <div className="">Loading</div>
+  const imageUrl = post.imageUrl ? `${API_URL}${post.imageUrl}` : undefined;
 
   return (
-    <div className="single-post">
-      <Helmet>
-        <title>{state.post?.title ? `${state.post.title} | FutureTech Blog` : "Loading Post... | FutureTech Blog"}</title>
-        <meta name="description" content={state.post?.category ? `Read about ${state.post.category} on FutureTech Blog` : "Blog post on FutureTech"} />
-      </Helmet>
+    <article className="single-post">
+      <Seo
+        title={post.title}
+        description={post.description || `Read about ${post.category} on ${SITE_NAME}`}
+        image={imageUrl}
+        type="article"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: post.description,
+          image: imageUrl ? [imageUrl] : undefined,
+          datePublished: post.createdAt,
+          dateModified: post.updatedAt,
+          author: { '@type': 'Person', name: post.user?.fullName },
+          publisher: { '@type': 'Organization', name: SITE_NAME },
+          mainEntityOfPage: shareUrl,
+        }}
+      />
       <div className="single-post-heading-container">
-        {state.post?.imageUrl && (
+        {imageUrl && (
           <img
             className="single-post-image"
-            src={`${API_URL}${state.post?.imageUrl}`}
-            alt="post-illustration"
+            src={imageUrl}
+            alt=""
+            fetchPriority="high"
             onError={(e) => {
-              e.target.style.display = 'none';
+              e.currentTarget.style.display = 'none';
             }}
           />
         )}
-        <h1 className="single-post-title">{state.post?.title}</h1>
+        <h1 className="single-post-title">{post.title}</h1>
       </div>
       <div className="container">
         <div className="single-post__wrapper">
           <div className="single-post__content">
             <div ref={contentRef} className={`content-clipper ${isClipped ? 'clipped' : ''}`}>
-              <ReactMarkdown components={components}>
-                {state.post?.text}
-              </ReactMarkdown>
+              <ReactMarkdown components={MARKDOWN_COMPONENTS}>{post.text}</ReactMarkdown>
 
               {isClipped && (
                 <div className="read-more-overlay">
                   <button
+                    type="button"
                     className="action-btn"
-                    onClick={() => setState(prev => ({ ...prev, isFullText: true }))}
+                    onClick={() => setState((prev) => ({ ...prev, isFullText: true }))}
                   >
-                    Read Full Blog <img src={arrowDownIcon} alt="arrow" />
+                    Read Full Blog <img src={arrowDownIcon} alt="" aria-hidden="true" />
                   </button>
                 </div>
               )}
             </div>
-            <div className="comments">
-              <h2>Comments</h2>
-              {isLoggedIn && (
+            <section className="comments" aria-labelledby="comments-title">
+              <h2 id="comments-title">Comments</h2>
+              {isLoggedIn ? (
                 <div className="comments-input-box">
+                  <label htmlFor="newComment" className="visually-hidden">Write your comment</label>
                   <textarea
                     id="newComment"
-                    spellCheck="false"
                     placeholder="Write your comment..."
+                    maxLength={2000}
                     value={state.comment}
-                    onChange={(e) =>
-                      setState((prev) => ({
-                        ...prev,
-                        comment: e.target.value,
-                      }))
-                    }
-                  ></textarea>
+                    onChange={(e) => setState((prev) => ({ ...prev, comment: e.target.value }))}
+                  />
                   <button
+                    type="button"
                     className="action-btn"
-                    onClick={() => handleToggleComment(true)}
+                    onClick={handleAddComment}
+                    disabled={!state.comment.trim() || isSendingComment}
                   >
-                    Send
+                    {isSendingComment ? "Sending…" : "Send"}
                   </button>
                 </div>
+              ) : (
+                <p>
+                  <button type="button" className="btn-reply" onClick={goToLogin}>Log in</button> to join the discussion.
+                </p>
               )}
-              {state.post?.comments.length > 0 &&
-                state.post?.comments?.map((comment) => (
+              {post.comments?.length > 0 ? (
+                post.comments.map((comment) => (
                   <Comment
-                    key={comment?._id}
+                    key={comment._id}
                     comment={comment}
+                    postAuthorId={post.user?._id}
                     userId={userId}
                     isLoggedIn={isLoggedIn}
-                    handleLikeToggleComment={handleLikeToggleComment}
-                    handleReplyToggle={handleReplyToggle}
-                    handleReply={handleReply}
+                    onLoginRequired={goToLogin}
+                    onLike={handleLikeToggleComment}
+                    onReplyToggle={handleReplyToggle}
+                    onReply={handleReply}
+                    onDelete={askDeleteComment}
                     state={state}
                     setState={setState}
                   />
-                ))}
-            </div>
+                ))
+              ) : (
+                <p className="no-comments">No comments yet. Be the first!</p>
+              )}
+            </section>
           </div>
-          <div className="single-post__details">
+          <aside className="single-post__details">
             <div className="cta-counters">
-              <div
+              <button
+                type="button"
                 className="counts"
-                onClick={() => {
-                  isLoggedIn
-                    ? handleToggleLikePost(!isLiked)
-                    : (window.location.href = "/profile/registration");
-                }}
+                onClick={handleToggleLikePost}
+                aria-pressed={isLiked}
+                aria-label={`${isLiked ? 'Unlike' : 'Like'} this post, ${currentLikes.length} likes`}
               >
-                <img src={isLiked ? likedIcon : likeIcon} alt="like" />
-                <span>{state.post?.likes?.length || 0}</span>
+                <img src={isLiked ? likedIcon : likeIcon} alt="" aria-hidden="true" />
+                <span>{currentLikes.length}</span>
+              </button>
+              <div className="counts" aria-label={`${viewsCount ?? post.viewsCount ?? 0} views`}>
+                <img src={viewsIcon} alt="" aria-hidden="true" /> <span>{viewsCount ?? post.viewsCount ?? 0}</span>
               </div>
-              <div className="counts">
-
-                <img src={viewsIcon} alt="views-icon" /> <span>{state.post?.viewsCount}</span>
-
-              </div>
-              <div className="counts" onClick={() => openModal("share")}>
-
-                <img src={shareIcon} alt="share-icon" /> <span>{(state.post?.shares?.length || 0) + (state.post?.anonSharesCount || 0)}</span>
-
-              </div>
+              <button
+                type="button"
+                className="counts"
+                onClick={() => setActiveModal("share")}
+                aria-label={`Share this post, shared ${totalShares} times`}
+              >
+                <img src={shareIcon} alt="" aria-hidden="true" /> <span>{totalShares}</span>
+              </button>
             </div>
             <div className="info">
               <div className="info-text">
                 <p>Publication Date</p>
-                <span>
-                  {new Date(state.post?.createdAt).toLocaleDateString('en-US', {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </span>
+                <span>{formatDate(post.createdAt)}</span>
               </div>
               <div className="info-text">
                 <p>Category</p>
-                <span>{state.post?.category}</span>
+                <span>{post.category}</span>
               </div>
               <div className="info-text">
                 <p>Reading Time</p>
@@ -507,120 +461,122 @@ const PostDetail = () => {
               </div>
               <div className="info-text">
                 <p>Author Name</p>
-                <span>{state.post?.user?.fullName}</span>
+                <span>{post.user?.fullName}</span>
               </div>
             </div>
             {tableOfContents.length > 0 && (
-              <div className="table-contents">
-                <p>Table of Contents</p>
+              <nav className="table-contents" aria-labelledby="toc-title">
+                <p id="toc-title">Table of Contents</p>
                 <ol className="content-list">
-                  {tableOfContents.map((item, index) => (
-                    <li
-                      key={index}
-                      className={`content-title ${item.level}`}
-                    >
-                      <button
-                        onClick={() => scrollToHeading(item.id)}
-                        className="content-link"
-                      >
+                  {tableOfContents.map((item) => (
+                    <li key={`${item.id}-${item.lineIndex}`} className={`content-title level-${item.level}`}>
+                      <button type="button" onClick={() => scrollToHeading(item.id)} className="content-link">
                         {item.title}
                       </button>
                     </li>
                   ))}
                 </ol>
-              </div>
+              </nav>
             )}
-            {userId === state.post?.user?._id && (
+            {isAuthor && (
               <div className="post-cta">
-                <button
-                  className="action-btn"
-                  onClick={() => navigate(`/posts/edit/${postId}`)}
-                >
-                  <EditIcon />
+                <button type="button" className="action-btn" onClick={() => navigate(`/posts/edit/${postId}`)}>
+                  <EditIcon aria-hidden="true" />
                   Edit Post
                 </button>
-                <button
-                  className="action-btn"
-                  onClick={() => openModal("delete")}
-                >
-                  <DeleteIcon />
+                <button type="button" className="action-btn" onClick={() => setActiveModal("delete")}>
+                  <DeleteIcon aria-hidden="true" />
                   Delete Post
                 </button>
               </div>
             )}
-          </div>
+          </aside>
         </div>
-        <div className="similar-posts">
-          <div className="recommended-posts-title">
-            <h2>Similar News</h2>
-            <Button onClick={() => navigate('/news')} btnName="View All News" btnIcon={exploreIcon} />
-          </div>
-          <div className="recommended-posts-list">
-            {recentList?.map((post) => (
-              <PostItem
-                type="list"
-                key={post._id}
-                isLoading={false}
-                userId={userId}
-                post={post}
-              />
-            ))}
-          </div>
-        </div>
+        {similarPosts.length > 0 && (
+          <section className="similar-posts" aria-labelledby="similar-title">
+            <div className="recommended-posts-title">
+              <h2 id="similar-title">Similar News</h2>
+              <Button onClick={() => navigate('/posts')} btnName="View All News" btnIcon={exploreIcon} />
+            </div>
+            <div className="recommended-posts-list">
+              {similarPosts.map((item) => (
+                <PostItem type="list" key={item._id} isLoading={false} userId={userId} post={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
         <Modal
-          key="delete-modal"
           isOpen={activeModal === "delete"}
           onRequestClose={closeModal}
-          contentLabel="Post Modal"
+          contentLabel="Delete post"
           className="modal"
           overlayClassName="overlay"
         >
-          <ClearIcon onClick={() => closeModal()} />
+          <button type="button" className="modal-close" onClick={closeModal} aria-label="Close">
+            <ClearIcon aria-hidden="true" />
+          </button>
           <h2>Are you sure you want to delete this post?</h2>
-          <p>"{state.post?.title}"</p>
+          <p>"{post.title}"</p>
           <div className="modal-buttons">
-            <Button
-              btnName="Yes"
-              onClick={handleDeletePost}
-              isYellow
-            />
-            <Button btnName="No" onClick={() => closeModal()} isYellow/>
+            <Button btnName={isDeleting ? "Deleting…" : "Yes"} onClick={handleDeletePost} isYellow disabled={isDeleting} />
+            <Button btnName="No" onClick={closeModal} isYellow />
           </div>
         </Modal>
+
         <Modal
-          key="share-modal"
+          isOpen={activeModal === "delete-comment"}
+          onRequestClose={closeModal}
+          contentLabel="Delete comment"
+          className="modal"
+          overlayClassName="overlay"
+        >
+          <button type="button" className="modal-close" onClick={closeModal} aria-label="Close">
+            <ClearIcon aria-hidden="true" />
+          </button>
+          <h2>Delete this comment?</h2>
+          <p>Replies to it will be deleted too.</p>
+          <div className="modal-buttons">
+            <Button btnName="Yes" onClick={handleDeleteComment} isYellow />
+            <Button btnName="No" onClick={closeModal} isYellow />
+          </div>
+        </Modal>
+
+        <Modal
           isOpen={activeModal === "share"}
-          onRequestClose={() => closeModal("share")}
+          onRequestClose={closeModal}
+          contentLabel="Share this post"
           className="modal share-modal"
           overlayClassName="overlay"
         >
           <div className="modal-header">
             <h2>Share this post</h2>
-            <ClearIcon onClick={() => closeModal()} />
+            <button type="button" className="modal-close" onClick={closeModal} aria-label="Close">
+              <ClearIcon aria-hidden="true" />
+            </button>
           </div>
-          
+
           <div className="share-grid">
-            <a href={shareLinks.telegram} target="_blank" rel="noreferrer" className="share-option" onClick={() => handleToggleSharePost()}>
-              <TelegramIcon className="tg-icon" />
+            <a href={shareLinks.telegram} target="_blank" rel="noopener noreferrer" className="share-option" onClick={handleSharePost}>
+              <TelegramIcon className="tg-icon" aria-hidden="true" />
               <span>Telegram</span>
             </a>
-            <a href={shareLinks.whatsapp} target="_blank" rel="noreferrer" className="share-option" onClick={() => handleToggleSharePost()}>
-              <WhatsAppIcon className="wa-icon" />
+            <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" className="share-option" onClick={handleSharePost}>
+              <WhatsAppIcon className="wa-icon" aria-hidden="true" />
               <span>WhatsApp</span>
             </a>
-            <a href={shareLinks.gmail} target="_blank" rel="noreferrer" className="share-option" onClick={() => handleToggleSharePost()}>
-              <EmailIcon className="mail-icon" />
+            <a href={shareLinks.gmail} target="_blank" rel="noopener noreferrer" className="share-option" onClick={handleSharePost}>
+              <EmailIcon className="mail-icon" aria-hidden="true" />
               <span>Gmail</span>
             </a>
-            <div className="share-option" onClick={copyToClipboard}>
-              <ContentCopyIcon />
+            <button type="button" className="share-option" onClick={copyToClipboard}>
+              <ContentCopyIcon aria-hidden="true" />
               <span>Copy Link</span>
-            </div>
+            </button>
           </div>
-          
         </Modal>
       </div>
-    </div>
+    </article>
   );
 };
 

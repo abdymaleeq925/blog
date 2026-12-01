@@ -55,8 +55,8 @@
     }
 
     &:hover {
-        color: var(--yellow-55);
-        border-color: var(--yellow-55);
+        color: var(--accent-text);
+        border-color: var(--accent);
         background-color: rgba(255, 215, 0, 0.05);
         box-shadow: 0 0 15px rgba(255, 215, 0, 0.1);
         transform: translateY(-1px);
@@ -68,9 +68,9 @@
 }
 
 .action-btn-yellow {
-    background-color: var(--yellow-55);
+    background-color: var(--accent);
     padding: 0.875rem 1.25rem;
-    color: #141414;
+    color: var(--on-accent);
     font-size: 18px;
     line-height: 150%;
     font-weight: 500;
@@ -104,7 +104,7 @@
 
     &:hover {
         transform: translateY(-2px);
-        background-color: #ffe033;
+        background-color: var(--accent-hover);
         box-shadow: 0 8px 20px rgba(255, 215, 0, 0.3);
     }
 

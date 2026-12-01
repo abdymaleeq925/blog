@@ -66,7 +66,7 @@
         color: var(--grey-50);
 
         :hover {
-            color: white;
+            color: var(--text-color);
         }
 
         cursor: pointer;
@@ -171,7 +171,7 @@
     &__menu-icon {
         display: none;
         font-size: 2.5rem;
-        color: var(--white);
+        color: var(--text-color);
         cursor: pointer;
         z-index: 1001;
 
@@ -182,7 +182,7 @@
 
         &.active {
             position: absolute;
-            color: var(--yellow-55);
+            color: var(--accent-text);
             right: 50px;
         }
     }
@@ -253,7 +253,7 @@
                 &::after {
                     content: "";
                     position: absolute;
-                    background-color: var(--yellow-55);
+                    background-color: var(--accent);
                     width: 24px;
                     height: 24px;
                     border-radius: 100%;
@@ -303,7 +303,7 @@
             top: calc(100% + 5px);
             right: 0;
             min-width: 130px;
-            background-color: var(--yellow-55);
+            background-color: var(--accent);
             border: 1px solid rgba(0, 0, 0, 0.1);
             border-radius: 10px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
@@ -342,7 +342,7 @@
                     text-align: left;
                     background: transparent;
                     border: none;
-                    color: #141414;
+                    color: var(--on-accent);
                     cursor: pointer;
                     font-size: 15px;
                     font-weight: 400;
@@ -352,7 +352,7 @@
 
                     &:hover {
                         background-color: rgba(0, 0, 0, 0.1);
-                        color: #000;
+                        color: var(--on-accent);
                     }
                 }
             }
@@ -383,5 +383,26 @@
             color: var(--text-color);
             border: 1px solid var(--text-color);
         }
+    }
+}
+// Buttons that replaced clickable <div>s keep the original look
+.header__menu-icon,
+.header__cta .switch {
+    background: none;
+    font: inherit;
+    color: inherit;
+}
+
+.header__menu-icon {
+    border: none;
+    padding: 0;
+}
+
+.header__logo {
+    color: inherit;
+
+    &-text {
+        font-size: 1.5em;
+        font-weight: 700;
     }
 }

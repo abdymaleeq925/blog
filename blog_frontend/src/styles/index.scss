@@ -1,32 +1,35 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap";
-@import url("https://fonts.googleapis.com/css2?family=Catamaran:wght@100..900&family=Jost:ital,wght@0,100..900;1,100..900&family=Kumbh+Sans:wght@100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap");
 @import "mixins";
 
-:root {
+// ---------------------------------------------------------------------------
+// Themes
+// The "--dark-*" scale is the surface scale (page → cards → borders) and the
+// "--grey-*" scale is secondary text. The light theme re-maps both scales to
+// warm ivory / sand / espresso tones, so every component follows automatically.
+// Accent: --accent for fills and borders, --accent-text for text, links and focus
+// (golden yellow text would be unreadable on a light background).
+// ---------------------------------------------------------------------------
+
+@mixin dark-palette {
     --dark-08: #141414;
     --dark-10: #1a1a1a;
+    --dark-12: #1e1e1e;
     --dark-15: #262626;
     --dark-20: #333333;
     --dark-25: #404040;
     --dark-30: #4d4d4d;
     --dark-35: #595959;
     --dark-40: #666666;
-    --yellow-55: #ffd11a;
-    --yellow-60: #ffd633;
-    --yellow-70: #ffe066;
-    --yellow-80: #ffeb99;
-    --yellow-90: #fff5cc;
-    --yellow-95: #fffae5;
-    --yellow-97: #fffcf0;
-    --yellow-99: #fbfbfe;
+    --grey-40: #6b6b6e;
     --grey-50: #7e7e81;
     --grey-60: #98989a;
     --grey-70: #b3b3b3;
     --grey-80: #cccccc;
-    --grey-90: #e4e4e7;
-    --grey-95: #f1f1f3;
-    --grey-97: #f7f7f8;
-    --grey-99: #fcfcfd;
+
+    --yellow-55: #ffd11a;
+    --accent: #ffd11a;
+    --accent-hover: #ffe033;
+    --accent-text: #ffd11a;
+    --on-accent: #141414;
 
     --background-color: var(--dark-08);
     --background-color-lighter: var(--dark-10);
@@ -34,16 +37,66 @@
     --blog-text-color: var(--grey-50);
     --border-color: var(--dark-15);
     --avatar-icon-color: #fff;
+    --placeholder-gradient: linear-gradient(135deg, #2a2a3a, #1e1e2e);
+    --icon-filter: none;
+    --shadow-soft: none;
+
+    color-scheme: dark;
+}
+
+@mixin light-palette {
+    --dark-08: #fbf7f1; // page background — warm ivory
+    --dark-10: #f4ede2; // sections and cards — linen
+    --dark-12: #f0e7da;
+    --dark-15: #eae0d2; // header, borders — sand
+    --dark-20: #dfd2c0;
+    --dark-25: #d3c2a9;
+    --dark-30: #c6b293;
+    --dark-35: #a8937a;
+    --dark-40: #8e7a63;
+    --grey-40: #8a7866;
+    --grey-50: #776655;
+    --grey-60: #6e5e4e; // secondary text, 5.8:1 on the page background
+    --grey-70: #5e4f41;
+    --grey-80: #4b3e32;
+
+    --yellow-55: #e9a93f;
+    --accent: #e9a93f; // honey
+    --accent-hover: #f0b95a;
+    --accent-text: #9c5a0e; // deep amber, 5:1 on the page background
+    --on-accent: #2b2018;
+
+    --background-color: var(--dark-08);
+    --background-color-lighter: var(--dark-10);
+    --text-color: #2b2018; // espresso, 14.9:1
+    --blog-text-color: var(--grey-60);
+    --border-color: var(--dark-15);
+    --avatar-icon-color: #2b2018;
+    --placeholder-gradient: linear-gradient(135deg, #efe3d1, #e2d2bc);
+    // Golden glyph icons drawn for the dark theme → deep amber on light surfaces
+    --icon-filter: brightness(0.62) saturate(1.5) hue-rotate(-10deg);
+    --shadow-soft: 0 1px 2px rgb(74 52 30 / 6%), 0 8px 24px rgb(74 52 30 / 6%);
+
+    color-scheme: light;
+}
+
+:root,
+[data-theme="dark"] {
+    @include dark-palette;
+}
+
+[data-theme="light"] {
+    @include light-palette;
+
+    // The login page sits on a darkened photo, so it keeps the dark palette.
+    .forms {
+        @include dark-palette;
+        // Text colour is inherited from <body>, so it must be reset inside the dark area too.
+        color: var(--text-color);
+    }
 }
 
 [data-theme="dark"] {
-    --background-color: var(--dark-08);
-    --background-color-lighter: var(--dark-10);
-    --text-color: #fff;
-    --blog-text-color: var(--grey-50);
-    --border-color: var(--dark-15);
-    --avatar-icon-color: #fff;
-
     .switch-toggles::after {
         left: 14px;
     }
@@ -59,10 +112,33 @@
     box-sizing: border-box;
 }
 
+code {
+    font-family: "Fira Code", Menlo, Monaco, Consolas, monospace;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 body {
     margin: 0;
     padding: 0;
-    font-family: Inter, sans-serif;
+    font-family: Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     background-color: var(--background-color);
     color: var(--text-color);
     transition:
@@ -116,11 +192,11 @@ a {
         background-color: var(--dark-08);
         border-radius: 10px;
         border-color: var(--dark-20);
-        color: #fff;
+        color: var(--text-color);
         opacity: 1;
 
         @include respond-to("md") {
-            color: var(--yellow-55);
+            color: var(--accent-text);
             background-color: transparent;
         }
     }
@@ -134,6 +210,7 @@ ul {
 
 img {
     max-width: 100%;
+    height: auto;
 }
 
 .container {
@@ -209,7 +286,7 @@ img {
         background-color: var(--dark-20);
         border-radius: 0.25rem;
         font-family: Inter;
-        color: #fff;
+        color: var(--text-color);
         font-weight: 500;
         font-size: 1.25rem;
         line-height: 150%;
@@ -235,7 +312,7 @@ img {
 
     .title-text {
         font-family: Kumbh Sans;
-        color: #fff;
+        color: var(--text-color);
         font-weight: 500;
         font-size: 3.625rem;
         line-height: 130%;
@@ -282,7 +359,7 @@ img {
         }
 
         .active {
-            color: white;
+            color: var(--text-color);
             background-color: var(--dark-15);
         }
     }
@@ -294,7 +371,7 @@ img {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url("../assets/authorization_background.jpg");
+    background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url("../assets/authorization_background.webp");
     background-size: cover;
     background-position: center;
 
@@ -308,7 +385,7 @@ img {
             font-weight: 500;
             font-size: 2.5rem;
             margin-bottom: 30px;
-            color: #fff;
+            color: var(--text-color);
         }
     }
 
@@ -329,7 +406,7 @@ img {
             z-index: 2;
 
             &:hover {
-                color: var(--yellow-55);
+                color: var(--accent-text);
             }
         }
     }
@@ -356,7 +433,7 @@ img {
     width: 100%;
 
     .MuiInputBase-input {
-        color: #fff !important;
+        color: var(--text-color) !important;
         font-family: "Kumbh Sans", sans-serif;
     }
 
@@ -365,8 +442,18 @@ img {
         font-family: "Kumbh Sans", sans-serif;
 
         &.Mui-focused {
-            color: var(--yellow-55);
+            color: var(--accent-text);
         }
+
+        &.Mui-error {
+            color: #f44336;
+        }
+    }
+
+    // Hint text under the field (e.g. "At least 8 characters")
+    .MuiFormHelperText-root {
+        color: var(--grey-60);
+        font-family: "Kumbh Sans", sans-serif;
 
         &.Mui-error {
             color: #f44336;
@@ -385,7 +472,7 @@ img {
         }
 
         &.Mui-focused fieldset {
-            border-color: var(--yellow-55) !important;
+            border-color: var(--accent) !important;
         }
 
         &.Mui-error fieldset {
@@ -396,9 +483,9 @@ img {
     input:-webkit-autofill,
     input:-webkit-autofill:hover,
     input:-webkit-autofill:focus {
-        -webkit-text-fill-color: #fff !important;
+        -webkit-text-fill-color: var(--text-color) !important;
         transition: background-color 600000s ease-in-out 0s;
-        caret-color: #fff;
+        caret-color: var(--text-color);
     }
 }
 
@@ -414,7 +501,7 @@ img {
         border: none;
         cursor: pointer;
         font-size: 14px;
-        color: #fff;
+        color: var(--text-color);
     }
 }
 
@@ -446,7 +533,7 @@ img {
     }
 
     svg {
-        color: var(--yellow-55);
+        color: var(--accent-text);
         font-size: 2.75rem;
 
         @include respond-to("xl") {
@@ -642,7 +729,7 @@ img {
         background-color: var(--dark-10);
         border: 1px solid var(--dark-15);
         border-radius: 6px;
-        color: white;
+        color: var(--text-color);
     }
 }
 
@@ -657,7 +744,7 @@ img {
     h4,
     h5,
     h6 {
-        color: white;
+        color: var(--text-color);
         margin-top: 2.5rem;
         margin-bottom: 1.25rem;
     }
@@ -703,4 +790,47 @@ img {
             color: #93c5fd;
         }
     }
+}
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -100px;
+    z-index: 1000;
+    padding: 0.75rem 1rem;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    border-radius: 0.5rem;
+    font-weight: 600;
+
+    &:focus {
+        top: 1rem;
+    }
+}
+
+.loading-state {
+    display: flex;
+    justify-content: center;
+    padding: 50px;
+    color: var(--grey-60);
+}
+
+.error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 5rem 1rem;
+    text-align: center;
+    color: var(--grey-60);
+}
+
+// Golden SVG icons were drawn for the dark theme; in the light theme they turn
+// deep amber so they stay visible on ivory. (Small SVGs are inlined as data URIs.)
+img[src*="svg"]:not(.block-2-abstract) {
+    filter: var(--icon-filter);
+}
+
+// The hero line art is subtle on black but too strong on ivory; tone it down so text stays readable
+[data-theme="light"] .block-2-abstract {
+    opacity: 0.35;
 }

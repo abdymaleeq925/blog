@@ -1,6 +1,4 @@
-import React from 'react';
 import exploreIcon from '../assets/icons/exploreIcon.svg';
-import '../styles/index.scss';
 import { useNavigate } from 'react-router-dom';
 import { Button } from './ui/Button';
 
@@ -12,10 +10,10 @@ const Title = ({ tag, title, button = null, buttons = null, activeCategory, onCa
     <div className="title-wrapper">
       <div className="title-text-container">
         <p className="title-tag">{tag}</p>
-        <h1 className="title-text">{title}</h1>
+        <h2 className="title-text">{title}</h2>
       </div>
       {button ? (
-        <Button onClick={() => navigate(`/${button.href}`)} btnName={button.text} btnIcon={exploreIcon} />
+        <Button onClick={() => navigate(button.href)} btnName={button.text} btnIcon={exploreIcon} />
       ) : buttons ? (
         <div className="title-buttons">
           {buttons.map((item, index) => (
@@ -23,6 +21,7 @@ const Title = ({ tag, title, button = null, buttons = null, activeCategory, onCa
             key={index}
             className={`filter-btn ${activeCategory === item ? "active" : ""}`}
             btnName={item}
+            ariaPressed={activeCategory === item}
             onClick={() => onCategoryChange(item)}
           />
         ))}

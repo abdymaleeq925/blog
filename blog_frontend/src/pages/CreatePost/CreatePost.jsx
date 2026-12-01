@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import SimpleMde from 'react-simplemde-editor';
 import 'easymde/dist/easymde.min.css';
 import { toast } from 'react-toastify';
@@ -7,13 +8,28 @@ import { toast } from 'react-toastify';
 import { TextField, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 
 import { useUploadImageMutation, useCreatePostMutation, useGetOnePostQuery, useEditPostMutation } from '../../services/postsApi';
-import { API_URL } from '../../utils/constants';
+import { API_URL, POST_CATEGORIES } from '../../utils/constants';
 import { Button } from '../../components/ui/Button';
+import Seo from '../../components/Seo';
+import Loader from '../../components/Loader';
 
 import styles from './CreatePost.module.scss';
 
-const CreatePost = () => {
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_IMAGES = 'image/jpeg,image/png,image/gif,image/webp';
 
+/** Turns an RTK Query error into a list of readable messages. */
+export const readErrors = (error, fallback) => {
+	const data = error?.data;
+	if (Array.isArray(data?.errors)) {
+		return data.errors.map((err) => (typeof err === 'string' ? err : err.msg || err.message || 'Validation error'));
+	}
+	if (data?.message) return [data.message];
+	if (typeof data === 'string') return [data];
+	return [fallback];
+};
+
+const CreatePost = () => {
 	const [image, setImage] = useState('');
 	const [title, setTitle] = useState('');
 	const [description, setDescription] = useState('');
@@ -23,140 +39,141 @@ const CreatePost = () => {
 	const [errors, setErrors] = useState([]);
 
 	const navigate = useNavigate();
-
 	const inputRef = useRef(null);
 	const { id } = useParams();
-
 	const isEditing = Boolean(id);
+	const userId = useSelector((state) => state.auth.data?._id);
 
-	const notify = (message) => {
-		toast.success(message, { position: "bottom-center", hideProgressBar: true });
-	}
+	const [uploadImage, { isLoading: isUploading }] = useUploadImageMutation();
+	const [createPost, { isLoading: isCreating }] = useCreatePostMutation();
+	const [editPost, { isLoading: isSaving }] = useEditPostMutation();
+	const { data, isLoading: isLoadingPost, isError: isPostError } = useGetOnePostQuery(id, { skip: !isEditing });
 
-	const [uploadImage] = useUploadImageMutation();
-	const [createPost] = useCreatePostMutation();
-	const { data } = useGetOnePostQuery(id, { skip: !isEditing });
-	const [editPost] = useEditPostMutation();
-
-	const handleChangeFile = async (event) => {
-		const file = event.target.files[0];
-
-		const localUrl = URL.createObjectURL(file);
-		setPreview(localUrl);
-
-		const formData = new FormData();
-		formData.append('image', file);
-
-		const { data } = await uploadImage(formData)
-		setImage(data?.url)
-	}
-
-	const changeText = (val) => {
-		setText(val)
-	};
-
-	const stepBack = () => {
-		navigate(-1)
-	}
-
-	const onSubmitPost = async () => {
-		setErrors([]);
-
-		try {
-			const fields = {
-				title,
-				imageUrl: image,
-				text,
-				description,
-				category: category || ''
-			};
-
-			const result = isEditing ? await editPost({ id, fields }) : await createPost(fields);
-
-			if (result.error) {
-				if (result.error.data?.errors && Array.isArray(result.error.data.errors)) {
-					const validationErrors = result.error.data.errors.map(err => {
-						return typeof err === 'string' ? err : (err.msg || err.message || 'Validation error');
-					});
-					setErrors(validationErrors);
-				} else if (result.error.data?.message) {
-					setErrors([result.error.data.message]);
-				} else if (result.error.data) {
-					setErrors([typeof result.error.data === 'string' ? result.error.data : 'An error occurred while creating the post']);
-				} else {
-					setErrors([result.error.message || 'An error occurred while creating the post']);
-				}
-				return;
-			}
-
-			if (result.data) {
-				const postId = isEditing ? id : result.data._id;
-				if (postId) {
-					navigate(`/posts/post-detail/${postId}`);
-					if (isEditing) { notify("Post has been edited") } else { notify("Post has been created") }
-				} else {
-					setErrors(['Post ID is missing']);
-				}
-			}
-		} catch (error) {
-			console.warn(error);
-			setErrors([error.message || 'An unexpected error occurred']);
-		}
-	};
+	const isOwner = !isEditing || (data && data.user?._id === userId);
 
 	useEffect(() => {
 		if (data) {
-			setTitle(data?.title);
-			setCategory(data?.category || '');
-			setDescription(data?.description);
-			setText(data?.text);
-			setImage(data?.imageUrl);
+			setTitle(data.title || '');
+			setCategory(data.category || '');
+			setDescription(data.description || '');
+			setText(data.text || '');
+			setImage(data.imageUrl || '');
 		}
 	}, [data]);
+
+	useEffect(() => () => {
+		if (preview) URL.revokeObjectURL(preview);
+	}, [preview]);
+
+	const handleChangeFile = async (event) => {
+		const file = event.target.files?.[0];
+		event.target.value = '';
+		if (!file) return;
+		if (file.size > MAX_IMAGE_SIZE) {
+			setErrors(['Image is too large. Maximum size is 5 MB.']);
+			return;
+		}
+
+		setErrors([]);
+		setPreview(URL.createObjectURL(file));
+
+		const formData = new FormData();
+		formData.append('image', file);
+		try {
+			const result = await uploadImage(formData).unwrap();
+			setImage(result.url);
+		} catch (error) {
+			setPreview('');
+			setErrors(readErrors(error, 'Could not upload the image'));
+		}
+	};
 
 	const removeImage = () => {
 		setImage('');
 		setPreview('');
-	}
+	};
 
-	const delay = React.useMemo(() => ({
+	const onSubmitPost = async (event) => {
+		event?.preventDefault();
+		setErrors([]);
+
+		const fields = { title, imageUrl: image, text, description, category };
+
+		try {
+			const result = isEditing ? await editPost({ id, fields }).unwrap() : await createPost(fields).unwrap();
+			const postId = isEditing ? id : result._id;
+			navigate(`/posts/post-detail/${postId}`);
+			toast.success(isEditing ? 'Post has been edited' : 'Post has been created');
+		} catch (error) {
+			setErrors(readErrors(error, 'An error occurred while saving the post'));
+		}
+	};
+
+	// Draft autosave is kept per post, so editing one post never overwrites another draft.
+	const editorOptions = useMemo(() => ({
 		spellChecker: false,
 		autosave: {
 			enabled: true,
 			delay: 1000,
-			uniqueId: "create-post-editor",
+			uniqueId: isEditing ? `edit-post-${id}` : 'create-post-editor',
 		},
-		minHeight: "300px",
+		minHeight: '300px',
 		autofocus: false,
-		placeholder: "Write your post here...",
+		placeholder: 'Write your post here...',
 		status: false,
-	}), []);
+	}), [isEditing, id]);
+
+	if (isEditing && isLoadingPost) return <Loader label="Loading post…" />;
+
+	if (isEditing && (isPostError || !isOwner)) {
+		return (
+			<div className="error-state" role="alert">
+				<Seo title="Cannot edit post" noindex />
+				<h1>{isPostError ? 'Post not found' : 'You can only edit your own posts'}</h1>
+				<Button btnName="Back to posts" onClick={() => navigate('/posts')} />
+			</div>
+		);
+	}
+
+	const isBusy = isUploading || isCreating || isSaving;
+	const heading = isEditing ? 'Edit Post' : 'Create a Post';
 
 	return (
 		<div className={styles.postEditor}>
+			<Seo title={heading} noindex />
 			<div className="container">
-				<div className={styles.postEditorWrapper}>
-					<h1>Create a Post</h1>
+				<form className={styles.postEditorWrapper} onSubmit={onSubmitPost} noValidate>
+					<h1>{heading}</h1>
 					<div className={styles.image}>
-						<Button onClick={() => inputRef.current.click()} btnName="Load preview" isYellow />
-						<input ref={inputRef} type="file" hidden onChange={handleChangeFile} />
-						{
-							image && (
-								<>
-									<Button onClick={removeImage} btnName="Delete" isYellow />
-									<img
-										src={preview ? preview : `${API_URL}${image}`}
-										alt="Post"
-										onError={(e) => {
-											e.target.style.display = 'none';
-										}}
-									/>
-								</>
-							)
-						}
+						<Button
+							onClick={() => inputRef.current?.click()}
+							btnName={isUploading ? 'Uploading…' : image ? 'Change cover' : 'Load cover image'}
+							isYellow
+							disabled={isUploading}
+						/>
+						<input
+							ref={inputRef}
+							type="file"
+							accept={ACCEPTED_IMAGES}
+							hidden
+							onChange={handleChangeFile}
+							aria-label="Cover image"
+						/>
+						{(image || preview) && (
+							<>
+								<Button onClick={removeImage} btnName="Remove cover" isYellow />
+								<img
+									src={preview || `${API_URL}${image}`}
+									alt="Cover preview"
+									onError={(e) => {
+										e.currentTarget.style.display = 'none';
+									}}
+								/>
+							</>
+						)}
 					</div>
 					{errors.length > 0 && (
-						<div className={styles.errorContainer}>
+						<div className={styles.errorContainer} role="alert">
 							{errors.map((error, index) => (
 								<div key={index} className={styles.errorMessage}>
 									{error}
@@ -166,22 +183,28 @@ const CreatePost = () => {
 					)}
 					<div className={styles.formColWrapper}>
 						<TextField
-							value={title || ''}
+							value={title}
 							className='field'
+							label='Post Title'
 							placeholder='Post Title'
 							fullWidth
+							required
+							inputProps={{ maxLength: 150 }}
 							classes={{ root: styles.title }}
 							onChange={(e) => setTitle(e.target.value)}
 						/>
 						<TextField
-							value={description || ''}
+							value={description}
 							className='field'
+							label='Description'
 							placeholder='Description'
 							fullWidth
+							required
+							inputProps={{ maxLength: 300 }}
 							classes={{ root: styles.title }}
 							onChange={(e) => setDescription(e.target.value)}
 						/>
-						<FormControl fullWidth className={styles.categoryFormControl}>
+						<FormControl fullWidth className={styles.categoryFormControl} required>
 							<InputLabel
 								id="post-category"
 								sx={{
@@ -195,7 +218,7 @@ const CreatePost = () => {
 								labelId="post-category"
 								className={styles.selectCategory}
 								id="category"
-								value={category || ""}
+								value={category}
 								label="Category"
 								onChange={(e) => setCategory(e.target.value)}
 								MenuProps={{
@@ -204,20 +227,23 @@ const CreatePost = () => {
 									},
 								}}
 							>
-								<MenuItem className={styles.categoryMenuItem} value="Quantum">Quantum Computing</MenuItem>
-								<MenuItem className={styles.categoryMenuItem} value="Environment">Environment</MenuItem>
-								<MenuItem className={styles.categoryMenuItem} value="Healthcare">Healthcare</MenuItem>
-								<MenuItem className={styles.categoryMenuItem} value="Biotechnology">Biotechnology</MenuItem>
-								<MenuItem className={styles.categoryMenuItem} value="Other">Other</MenuItem>
+								{POST_CATEGORIES.map(({ value, label }) => (
+									<MenuItem key={value} className={styles.categoryMenuItem} value={value}>{label}</MenuItem>
+								))}
 							</Select>
 						</FormControl>
 					</div>
-					<SimpleMde className={styles.editor} options={delay} onChange={changeText} value={text || ''} />
+					<SimpleMde className={styles.editor} options={editorOptions} onChange={setText} value={text} />
 					<div className={styles.buttons}>
-						<Button onClick={onSubmitPost} btnName={isEditing ? 'Edit Post' : 'Add Post'} isYellow />
-						<Button onClick={stepBack} btnName="Cancel" isYellow />
+						<Button
+							type="submit"
+							btnName={isCreating || isSaving ? 'Saving…' : isEditing ? 'Save changes' : 'Add Post'}
+							isYellow
+							disabled={isBusy}
+						/>
+						<Button onClick={() => navigate(-1)} btnName="Cancel" isYellow />
 					</div>
-				</div>
+				</form>
 			</div>
 		</div>
 	)

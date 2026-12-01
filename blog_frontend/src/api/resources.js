@@ -1,13 +1,25 @@
-const CACHE_KEY = 'ai_resources_cache';
+// v2: items now include `url` and `hasPdf`; older cached items are ignored.
+const CACHE_KEY = 'ai_resources_cache_v2';
+const LEGACY_CACHE_KEY = 'ai_resources_cache';
 const CACHE_DURATION = 6 * 60 * 60 * 1000;
 
 const OPENALEX_API = new URL('https://api.openalex.org/works');
 OPENALEX_API.searchParams.set('search', 'artificial intelligence machine learning LLM');
-OPENALEX_API.searchParams.set('filter', 'type:report|book|proceedings-article');
+// OpenAlex work types: https://api.openalex.org/types ("proceedings-article" is no longer accepted)
+OPENALEX_API.searchParams.set('filter', 'type:report|book|conference-paper');
 OPENALEX_API.searchParams.set('sort', 'publication_date:desc');
 OPENALEX_API.searchParams.set('per-page', '83');
 
+/** Best link to open: direct PDF → open-access copy → publisher page → DOI → OpenAlex record. */
+export const pickResourceUrl = (item) =>
+    item.primary_location?.pdf_url ||
+    item.open_access?.oa_url ||
+    item.primary_location?.landing_page_url ||
+    item.doi ||
+    item.id;
+
 export async function fetchAIResources() {
+    localStorage.removeItem(LEGACY_CACHE_KEY);
     const cached = localStorage.getItem(CACHE_KEY);
 
     if (cached) {
@@ -27,13 +39,8 @@ export async function fetchAIResources() {
 
         const { results = [] } = await res.json();
 
-        console.log("results", results);
-
         const resources = results
             .map((item) => {
-                // const pdf = item.primary_location?.pdf_url;
-                // if (!pdf) return null;
-
                 const abstract = item.abstract_inverted_index
                     ? Object.keys(item.abstract_inverted_index).join(' ')
                     : '';
@@ -50,6 +57,8 @@ export async function fetchAIResources() {
                     publishedAt: item.publication_date || null,
                     year: item.publication_year?.toString() || 'N/A',
                     link: item.primary_location?.pdf_url,
+                    url: pickResourceUrl(item),
+                    hasPdf: Boolean(item.primary_location?.pdf_url),
                     category,
                     tag: item.keywords && item.keywords.length > 0
                         ? item.keywords.reduce((prev, curr) => (prev.score > curr.score ? prev : curr)).display_name

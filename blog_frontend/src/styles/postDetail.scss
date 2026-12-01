@@ -1,828 +1,862 @@
 @import "mixins";
 
 .single-post {
-    background-color: var(--dark-08);
+  background-color: var(--dark-08);
 
-    &-heading-container {
-        display: grid;
-        align-items: end;
-        justify-items: center;
-        width: 100vw;
-        height: 600px;
-        position: relative;
-        left: 50%;
-        right: 50%;
-        margin-left: -50vw;
-        margin-right: -50vw;
+  &-heading-container {
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    width: 100vw;
+    height: 600px;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    overflow: hidden;
+    border-bottom: 0.5px solid var(--dark-15);
+
+    @include respond-to("xl") {
+      height: 550px;
+    }
+
+    @include respond-to("lg") {
+      height: 450px;
+    }
+
+    @include respond-to("md") {
+      height: 400px;
+    }
+
+    @include respond-to("sm") {
+      height: 350px;
+    }
+
+    @include respond-to("xs") {
+      height: 250px;
+    }
+
+    &::after {
+      content: "";
+      grid-area: 1 / 1 / 2 / 2;
+      z-index: 2;
+      background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, transparent 76%);
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    & > * {
+      grid-area: 1 / 1 / 2 / 2;
+    }
+  }
+
+  &-image {
+    height: inherit;
+    object-fit: cover;
+    width: 100%;
+    z-index: 1;
+  }
+
+  &-title {
+    z-index: 3;
+    font-family: Inter, sans-serif;
+    font-size: 4rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #fff;
+    text-align: center;
+    padding-bottom: 65px;
+    max-width: 1440px;
+    width: 90%;
+    margin: 0;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+
+    @include respond-to("xl") {
+      font-size: 3.5rem;
+    }
+
+    @include respond-to("lg") {
+      font-size: 3rem;
+      padding-bottom: 40px;
+    }
+
+    @include respond-to("md") {
+      font-size: 2.5rem;
+      padding-bottom: 35px;
+    }
+
+    @include respond-to("sm") {
+      font-size: 2rem;
+      padding-bottom: 30px;
+    }
+
+    @include respond-to("xs") {
+      font-size: 1.5rem;
+      padding-bottom: 20px;
+    }
+  }
+
+  &__wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 2rem;
+    position: relative;
+    border-bottom: 0.5px solid var(--dark-15);
+
+    @include respond-to("lg") {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+
+  &__content {
+    flex: 2;
+    min-width: 0;
+    padding: 5rem 5rem 5rem 0;
+    border-right: 0.5px solid var(--dark-15);
+    position: relative;
+    width: 100%;
+
+    @include respond-to("xl") {
+      padding: 4rem 3rem 4rem 0;
+    }
+
+    @include respond-to("lg") {
+      padding: 3rem 0;
+      border-right: none;
+      border-bottom: 0.5px solid var(--dark-15);
+    }
+
+    @include respond-to("md") {
+      padding: 2.5rem 0;
+    }
+
+    @include respond-to("sm") {
+      padding: 2rem 0;
+    }
+
+    @include respond-to("xs") {
+      padding: 1.5rem 0;
+    }
+
+    .content-clipper {
+      position: relative;
+      transition: max-height 0.5s ease-in-out;
+
+      &.clipped {
+        max-height: 80vh;
         overflow: hidden;
-        border-bottom: 0.5px solid var(--dark-15);
+      }
+    }
 
-        @include respond-to("xl") {
-            height: 550px;
-        }
+    .read-more-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(to bottom, transparent 0%, var(--dark-08) 77%);
+      pointer-events: none;
 
-        @include respond-to("lg") {
-            height: 450px;
-        }
+      .action-btn {
+        pointer-events: auto;
+        z-index: 10;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        background-color: var(--dark-08);
+        border-color: var(--dark-15);
+        color: var(--grey-60);
+        font-size: 1.125rem;
+        line-height: 1.5;
+        font-weight: 400;
+        padding: 0.875rem 1.5rem;
 
         @include respond-to("md") {
-            height: 400px;
+          padding: 0.75rem 1.375rem;
+          font-size: 1.125rem;
         }
 
         @include respond-to("sm") {
-            height: 350px;
+          padding: 0.625rem 1.25rem;
+          font-size: 1rem;
         }
 
         @include respond-to("xs") {
-            height: 250px;
+          padding: 0.5rem 1rem;
+          font-size: 0.875rem;
         }
 
-        &::after {
-            content: "";
-            grid-area: 1 / 1 / 2 / 2;
-            z-index: 2;
-            background: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, transparent 76%);
-            pointer-events: none;
-            width: 100%;
-            height: 100%;
+        &:hover {
+          background-color: var(--accent);
+          color: var(--dark-08);
         }
-
-        &>* {
-            grid-area: 1 / 1 / 2 / 2;
-        }
+      }
     }
 
-    &-image {
-        height: inherit;
-        object-fit: cover;
-        width: 100%;
-        z-index: 1;
+    h1,
+    h2,
+    h3,
+    h4 {
+      margin-top: 2.5rem;
+      margin-bottom: 1.5rem;
+      font-size: 1.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--text-color);
+
+      @include respond-to("md") {
+        font-size: 1.625rem;
+        margin-top: 2.25rem;
+      }
+
+      @include respond-to("sm") {
+        font-size: 1.5rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+      }
+
+      @include respond-to("xs") {
+        font-size: 1.25rem;
+        margin-top: 1.5rem;
+        margin-bottom: 0.75rem;
+      }
     }
 
-    &-title {
-        z-index: 3;
-        font-family: Inter, sans-serif;
-        font-size: 4rem;
-        font-weight: 600;
-        line-height: 1.3;
-        color: #fff;
-        text-align: center;
-        padding-bottom: 65px;
-        max-width: 1440px;
-        width: 90%;
-        margin: 0;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    p {
+      margin-bottom: 1.25rem;
+      font-size: 1.125rem;
+      font-weight: 400;
+      line-height: 1.5;
 
-        @include respond-to("xl") {
-            font-size: 3.5rem;
-        }
+      @include respond-to("md") {
+        font-size: 1.125rem;
+      }
 
-        @include respond-to("lg") {
-            font-size: 3rem;
-            padding-bottom: 40px;
-        }
+      @include respond-to("sm") {
+        font-size: 1rem;
+        margin-bottom: 1rem;
+      }
 
-        @include respond-to("md") {
-            font-size: 2.5rem;
-            padding-bottom: 35px;
-        }
-
-        @include respond-to("sm") {
-            font-size: 2rem;
-            padding-bottom: 30px;
-        }
-
-        @include respond-to("xs") {
-            font-size: 1.5rem;
-            padding-bottom: 20px;
-        }
+      @include respond-to("xs") {
+        font-size: 0.875rem;
+        margin-bottom: 0.75rem;
+      }
     }
 
-    &__wrapper {
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 1.5rem 0;
+    }
+  }
+
+  &__details {
+    flex: 1;
+    position: sticky;
+    top: 2rem;
+    width: 350px;
+    flex-shrink: 0;
+    transition: all 0.3s ease;
+
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 3.125rem 0 5rem 5rem;
+
+    @include respond-to("xl") {
+      padding-left: 3rem;
+    }
+
+    @include respond-to("lg") {
+      position: static;
+      width: 100%;
+      padding: 3rem 0;
+      gap: 2rem;
+    }
+
+    @include respond-to("md") {
+      padding: 2.5rem 0;
+    }
+
+    @include respond-to("sm") {
+      padding: 2rem 0;
+    }
+
+    @include respond-to("xs") {
+      padding: 1.5rem 0;
+      gap: 1.5rem;
+    }
+
+    .cta-counters {
+      padding-bottom: 3.125rem;
+      display: flex;
+      gap: 0.875rem;
+      border-bottom: 0.5px solid var(--dark-15);
+
+      @include respond-to("lg") {
+        padding-bottom: 2rem;
+      }
+
+      @include respond-to("md") {
+        padding-bottom: 1.5rem;
+      }
+
+      @include respond-to("sm") {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      @include respond-to("xs") {
+        gap: 0.25rem;
+      }
+
+      .counts {
         display: flex;
-        align-items: flex-start;
-        gap: 2rem;
-        position: relative;
-        border-bottom: 0.5px solid var(--dark-15);
-
-        @include respond-to("lg") {
-            flex-direction: column;
-            gap: 0;
-        }
-    }
-
-    &__content {
-        flex: 2;
-        min-width: 0;
-        padding: 5rem 5rem 5rem 0;
-        border-right: 0.5px solid var(--dark-15);
-        position: relative;
-        width: 100%;
-
-        @include respond-to("xl") {
-            padding: 4rem 3rem 4rem 0;
-        }
-
-        @include respond-to("lg") {
-            padding: 3rem 0;
-            border-right: none;
-            border-bottom: 0.5px solid var(--dark-15);
-        }
-
-        @include respond-to("md") {
-            padding: 2.5rem 0;
-        }
+        gap: 0.25rem;
+        align-items: center;
+        padding: 0.625rem 1.5rem;
+        background-color: var(--dark-10);
+        font-family: Kumbh Sans;
+        font-size: 1.125rem;
+        color: var(--grey-60);
+        font-weight: 400;
+        line-height: 150%;
+        border-radius: 100px;
+        border: 1px solid var(--dark-15);
 
         @include respond-to("sm") {
-            padding: 2rem 0;
+          padding: 0.5rem 1rem;
+          font-size: 0.875rem;
         }
 
         @include respond-to("xs") {
-            padding: 1.5rem 0;
-        }
-
-        .content-clipper {
-            position: relative;
-            transition: max-height 0.5s ease-in-out;
-
-            &.clipped {
-                max-height: 80vh;
-                overflow: hidden;
-            }
-        }
-
-        .read-more-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 250px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: linear-gradient(to bottom, transparent 0%, var(--dark-08) 77%);
-            pointer-events: none;
-
-            .action-btn {
-                pointer-events: auto;
-                z-index: 10;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-                background-color: var(--dark-08);
-                border-color: var(--dark-15);
-                color: var(--grey-60);
-                font-size: 1.125rem;
-                line-height: 1.5;
-                font-weight: 400;
-                padding: 0.875rem 1.5rem;
-
-                @include respond-to("md") {
-                    padding: 0.75rem 1.375rem;
-                    font-size: 1.125rem;
-                }
-
-                @include respond-to("sm") {
-                    padding: 0.625rem 1.25rem;
-                    font-size: 1rem;
-                }
-
-                @include respond-to("xs") {
-                    padding: 0.5rem 1rem;
-                    font-size: 0.875rem;
-                }
-
-                &:hover {
-                    background-color: var(--yellow-55);
-                    color: var(--dark-08);
-                }
-            }
-        }
-
-        h1,
-        h2,
-        h3,
-        h4 {
-            margin-top: 2.5rem;
-            margin-bottom: 1.5rem;
-            font-size: 1.75rem;
-            font-weight: 500;
-            line-height: 1.5;
-            color: #fff;
-
-            @include respond-to("md") {
-                font-size: 1.625rem;
-                margin-top: 2.25rem;
-            }
-
-            @include respond-to("sm") {
-                font-size: 1.5rem;
-                margin-top: 2rem;
-                margin-bottom: 1rem;
-            }
-
-            @include respond-to("xs") {
-                font-size: 1.25rem;
-                margin-top: 1.5rem;
-                margin-bottom: 0.75rem;
-            }
-        }
-
-        p {
-            margin-bottom: 1.25rem;
-            font-size: 1.125rem;
-            font-weight: 400;
-            line-height: 1.5;
-
-            @include respond-to("md") {
-                font-size: 1.125rem;
-            }
-
-            @include respond-to("sm") {
-                font-size: 1rem;
-                margin-bottom: 1rem;
-            }
-
-            @include respond-to("xs") {
-                font-size: 0.875rem;
-                margin-bottom: 0.75rem;
-            }
+          padding: 0.25rem 0.75rem;
+          font-size: 0.75rem;
         }
 
         img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            margin: 1.5rem 0;
+          width: 2.125rem;
+
+          @include respond-to("sm") {
+            width: 1.5rem;
+          }
+
+          @include respond-to("xs") {
+            width: 1.25rem;
+          }
         }
+
+        &:not(:nth-child(2)) {
+          cursor: pointer;
+        }
+      }
     }
 
-    &__details {
-        flex: 1;
-        position: sticky;
-        top: 2rem;
-        width: 350px;
-        flex-shrink: 0;
-        transition: all 0.3s ease;
+    .info {
+      display: flex;
+      gap: 1.875rem;
+      flex-wrap: wrap;
 
+      &-text {
         display: flex;
         flex-direction: column;
-        gap: 30px;
-        padding: 3.125rem 0 5rem 5rem;
-
-        @include respond-to("xl") {
-            padding-left: 3rem;
-        }
-
-        @include respond-to("lg") {
-            position: static;
-            width: 100%;
-            padding: 3rem 0;
-            gap: 2rem;
-        }
-
-        @include respond-to("md") {
-            padding: 2.5rem 0;
-        }
+        row-gap: 0.625rem;
+        width: 13.125rem;
 
         @include respond-to("sm") {
-            padding: 2rem 0;
+          width: 100%;
         }
 
-        @include respond-to("xs") {
-            padding: 1.5rem 0;
-            gap: 1.5rem;
+        p,
+        span {
+          font-family: Inter, sans-serif;
+          font-size: 1.125rem;
+          font-weight: 400;
+          line-height: 1.5;
+
+          @include respond-to("sm") {
+            font-size: 1rem;
+          }
         }
 
-        .cta-counters {
-            padding-bottom: 3.125rem;
-            display: flex;
-            gap: 0.875rem;
-            border-bottom: 0.5px solid var(--dark-15);
-
-            @include respond-to("lg") {
-                padding-bottom: 2rem;
-            }
-
-            @include respond-to("md") {
-                padding-bottom: 1.5rem;
-            }
-
-            @include respond-to("sm") {
-                flex-wrap: wrap;
-                gap: 0.5rem;
-            }
-
-            @include respond-to("xs") {
-                gap: 0.25rem;
-            }
-
-            .counts {
-                display: flex;
-                gap: 0.25rem;
-                align-items: center;
-                padding: 0.625rem 1.5rem;
-                background-color: var(--dark-10);
-                font-family: Kumbh Sans;
-                font-size: 1.125rem;
-                color: var(--grey-60);
-                font-weight: 400;
-                line-height: 150%;
-                border-radius: 100px;
-                border: 1px solid var(--dark-15);
-
-                @include respond-to("sm") {
-                    padding: 0.5rem 1rem;
-                    font-size: 0.875rem;
-                }
-
-                @include respond-to("xs") {
-                    padding: 0.25rem 0.75rem;
-                    font-size: 0.75rem;
-                }
-
-                img {
-                    width: 2.125rem;
-
-                    @include respond-to("sm") {
-                        width: 1.5rem;
-                    }
-
-                    @include respond-to("xs") {
-                        width: 1.25rem;
-                    }
-                }
-
-                &:not(:nth-child(2)) {
-                    cursor: pointer;
-                }
-            }
+        p {
+          color: var(--grey-60);
         }
 
-        .info {
-            display: flex;
-            gap: 1.875rem;
-            flex-wrap: wrap;
-
-            &-text {
-                display: flex;
-                flex-direction: column;
-                row-gap: 0.625rem;
-                width: 13.125rem;
-
-                @include respond-to("sm") {
-                    width: 100%;
-                }
-
-                p,
-                span {
-                    font-family: Inter, sans-serif;
-                    font-size: 1.125rem;
-                    font-weight: 400;
-                    line-height: 1.5;
-
-                    @include respond-to("sm") {
-                        font-size: 1rem;
-                    }
-                }
-
-                p {
-                    color: var(--grey-60);
-                }
-
-                span {
-                    font-weight: 500;
-                }
-            }
+        span {
+          font-weight: 500;
         }
-
-        .table-contents {
-            display: flex;
-            flex-direction: column;
-            row-gap: 1rem;
-
-            p {
-                color: var(--grey-60);
-            }
-
-            .content-list {
-                display: flex;
-                flex-direction: column;
-                row-gap: 20px;
-                margin: 0;
-                background-color: var(--dark-10);
-                border-radius: 12px;
-                padding: 1.25rem 1.25rem 1.25rem 2.5rem;
-                list-style-type: disc;
-
-                .content-link {
-                    background: none;
-                    border: none;
-                    text-align: left;
-                    cursor: pointer;
-                    color: var(--text-color);
-                    font-size: 1.125rem;
-                    transition: color 0.2s ease;
-                    text-decoration: none;
-                    font-family: Inter, sans-serif;
-                    line-height: 1.5;
-                    font-weight: 400;
-
-                    @include respond-to("sm") {
-                        font-size: 1rem;
-                    }
-
-                    &:hover {
-                        color: var(--yellow-55);
-                        text-decoration: underline;
-                    }
-                }
-            }
-        }
-
-        .post-cta {
-            display: flex;
-            gap: 1rem;
-
-            @include respond-to("sm") {
-                flex-direction: column;
-
-                .action-btn {
-                    width: 100%;
-                    justify-content: center;
-                }
-            }
-        }
+      }
     }
 
-    .similar-posts {
+    .table-contents {
+      display: flex;
+      flex-direction: column;
+      row-gap: 1rem;
+
+      p {
+        color: var(--grey-60);
+      }
+
+      .content-list {
         display: flex;
         flex-direction: column;
-        row-gap: 3.75rem;
-        padding: 5rem 0;
+        row-gap: 20px;
+        margin: 0;
+        background-color: var(--dark-10);
+        border-radius: 12px;
+        padding: 1.25rem 1.25rem 1.25rem 2.5rem;
+        list-style-type: disc;
+
+        .content-link {
+          background: none;
+          border: none;
+          text-align: left;
+          cursor: pointer;
+          color: var(--text-color);
+          font-size: 1.125rem;
+          transition: color 0.2s ease;
+          text-decoration: none;
+          font-family: Inter, sans-serif;
+          line-height: 1.5;
+          font-weight: 400;
+
+          @include respond-to("sm") {
+            font-size: 1rem;
+          }
+
+          &:hover {
+            color: var(--accent-text);
+            text-decoration: underline;
+          }
+        }
+      }
+    }
+
+    .post-cta {
+      display: flex;
+      gap: 1rem;
+
+      @include respond-to("sm") {
+        flex-direction: column;
+
+        .action-btn {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+    }
+  }
+
+  .similar-posts {
+    display: flex;
+    flex-direction: column;
+    row-gap: 3.75rem;
+    padding: 5rem 0;
+
+    @include respond-to("sm") {
+      row-gap: 2.5rem;
+      padding: 3rem 0;
+    }
+
+    .recommended-posts-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      h2 {
+        font-family: Kumbh Sans;
+        font-size: 1.75rem;
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--grey-80);
 
         @include respond-to("sm") {
-            row-gap: 2.5rem;
-            padding: 3rem 0;
+          font-size: 1.5rem;
         }
-
-        .recommended-posts-title {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            h2 {
-                font-family: Kumbh Sans;
-                font-size: 1.75rem;
-                font-weight: 500;
-                line-height: 1.3;
-                color: var(--grey-80);
-
-                @include respond-to("sm") {
-                    font-size: 1.5rem;
-                }
-            }
-        }
-
-        .recommended-posts-list {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
-            scrollbar-color: var(--grey-60) var(--dark-10);
-            display: flex;
-            flex-wrap: nowrap;
-            gap: 1.875rem;
-            scroll-snap-type: x proximity;
-            scroll-padding: 1rem;
-        }
+      }
     }
+
+    .recommended-posts-list {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--grey-60) var(--dark-10);
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 1.875rem;
+      scroll-snap-type: x proximity;
+      scroll-padding: 1rem;
+    }
+  }
 }
 
 .comments {
-    margin-top: 4rem;
+  margin-top: 4rem;
+
+  @include respond-to("sm") {
+    margin-top: 2rem;
+  }
+
+  h2 {
+    font-family: "Kumbh Sans", sans-serif;
+    font-size: 1.75rem;
+    color: var(--text-color);
+    margin-bottom: 2rem;
 
     @include respond-to("sm") {
-        margin-top: 2rem;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+  }
+
+  &-input-box {
+    background: var(--dark-10);
+    border: 1px solid var(--dark-15);
+    padding: 1.5rem;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 1.5rem 0;
+
+    @include respond-to("sm") {
+      padding: 1rem;
     }
 
-    h2 {
-        font-family: "Kumbh Sans", sans-serif;
-        font-size: 1.75rem;
-        color: #fff;
-        margin-bottom: 2rem;
+    textarea {
+      background-color: var(--dark-08);
+      color: var(--text-color);
+      width: 100%;
+      height: 100px;
+      padding: 1rem;
+      border: 1px solid var(--dark-15);
+      border-radius: 8px;
+      resize: none;
+      font-family: "Inter", sans-serif;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
 
-        @include respond-to("sm") {
-            font-size: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
+      &:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      &::placeholder {
+        color: var(--grey-40);
+      }
     }
 
-    &-input-box {
-        background: var(--dark-10);
-        border: 1px solid var(--dark-15);
-        padding: 1.5rem;
-        border-radius: 12px;
+    .comment-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+    }
+
+    .submit-button {
+      padding: 0.6rem 1.5rem;
+      background-color: var(--dark-15);
+      color: var(--text-color);
+      border: 1px solid var(--dark-20);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background-color: var(--accent);
+        color: var(--dark-08);
+        border-color: var(--accent);
+      }
+    }
+  }
+
+  &-box {
+    background: var(--dark-10);
+    border: 1px solid var(--dark-15);
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-top: 1.5rem;
+    position: relative;
+    transition: transform 0.2s ease;
+
+    @include respond-to("sm") {
+      padding: 1rem;
+    }
+
+    & .comments-box {
+      margin-left: 2rem;
+      border-left: 2px solid var(--dark-20);
+      background: rgba(255, 255, 255, 0.02);
+
+      @include respond-to("sm") {
+        margin-left: 1rem;
+      }
+    }
+
+    .comment-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "Kumbh Sans", sans-serif;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin-bottom: 0.75rem;
+
+      .comment-user-info {
         display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        margin: 1.5rem 0;
+        align-items: center;
+        gap: 10px;
 
         @include respond-to("sm") {
-            padding: 1rem;
+          flex-wrap: wrap;
         }
+      }
 
-        textarea {
-            background-color: var(--dark-08);
-            color: #fff;
-            width: 100%;
-            height: 100px;
-            padding: 1rem;
-            border: 1px solid var(--dark-15);
-            border-radius: 8px;
-            resize: none;
-            font-family: "Inter", sans-serif;
-            font-size: 1rem;
-            transition: border-color 0.3s ease;
+      .user-name {
+        font-family: "Kumbh Sans", sans-serif;
+        font-weight: 600;
+        color: var(--accent-text);
+      }
 
-            &:focus {
-                outline: none;
-                border-color: var(--yellow-55);
-            }
+      .author-badge {
+        background-color: rgba(255, 221, 0, 0.1);
+        color: var(--accent-text);
+        border: 1px solid rgba(255, 221, 0, 0.3);
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+      }
 
-            &::placeholder {
-                color: var(--grey-40);
-            }
+      .delete-comment-icon {
+        cursor: pointer;
+        background-color: transparent;
+        color: var(--grey-40);
+        border: none;
+        font-size: 1.1rem;
+        transition: all 0.2s ease;
+
+        &:hover {
+          color: #ff4d4f;
+          transform: scale(1.1);
         }
-
-        .comment-buttons {
-            display: flex;
-            justify-content: flex-end;
-            gap: 1rem;
-        }
-
-        .submit-button {
-            padding: 0.6rem 1.5rem;
-            background-color: var(--dark-15);
-            color: #fff;
-            border: 1px solid var(--dark-20);
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 500;
-            transition: all 0.3s ease;
-
-            &:hover {
-                background-color: var(--yellow-55);
-                color: var(--dark-08);
-                border-color: var(--yellow-55);
-            }
-        }
+      }
     }
 
-    &-box {
-        background: var(--dark-10);
-        border: 1px solid var(--dark-15);
-        padding: 1.5rem;
-        border-radius: 12px;
-        margin-top: 1.5rem;
-        position: relative;
-        transition: transform 0.2s ease;
+    .comment-text {
+      color: var(--grey-60);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
 
-        @include respond-to("sm") {
-            padding: 1rem;
-        }
-
-        & .comments-box {
-            margin-left: 2rem;
-            border-left: 2px solid var(--dark-20);
-            background: rgba(255, 255, 255, 0.02);
-
-            @include respond-to("sm") {
-                margin-left: 1rem;
-            }
-        }
-
-        .comment-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-family: "Kumbh Sans", sans-serif;
-            font-weight: 600;
-            color: var(--yellow-55);
-            margin-bottom: 0.75rem;
-
-            .comment-user-info {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-
-                @include respond-to("sm") {
-                    flex-wrap: wrap;
-                }
-            }
-
-            .user-name {
-                font-family: "Kumbh Sans", sans-serif;
-                font-weight: 600;
-                color: var(--yellow-55);
-            }
-
-            .author-badge {
-                background-color: rgba(255, 221, 0, 0.1);
-                color: var(--yellow-55);
-                border: 1px solid rgba(255, 221, 0, 0.3);
-                padding: 2px 8px;
-                border-radius: 4px;
-                font-size: 0.7rem;
-                text-transform: uppercase;
-                letter-spacing: 0.5px;
-                font-weight: 700;
-            }
-
-            .delete-comment-icon {
-                cursor: pointer;
-                color: var(--grey-40);
-                font-size: 1.1rem;
-                transition: all 0.2s ease;
-
-                &:hover {
-                    color: #ff4d4f;
-                    transform: scale(1.1);
-                }
-            }
-        }
-
-        .comment-text {
-            color: var(--grey-60);
-            font-size: 1rem;
-            line-height: 1.6;
-            margin-bottom: 1rem;
-
-            .date {
-                font-size: 0.8rem;
-                color: var(--grey-40);
-                margin-top: 0.5rem;
-            }
-        }
-
-        .comment-actions {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding-top: 0.75rem;
-            border-top: 1px solid var(--dark-15);
-
-            .comment-like {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                color: var(--grey-60);
-                font-size: 0.9rem;
-
-                svg {
-                    transition: transform 0.2s ease;
-
-                    &:hover {
-                        transform: scale(1.2);
-                    }
-                }
-            }
-
-            .btn-reply {
-                background: none;
-                border: none;
-                color: var(--yellow-55);
-                font-weight: 500;
-                cursor: pointer;
-                font-size: 0.9rem;
-                padding: 4px 8px;
-                border-radius: 4px;
-                transition: background 0.2s;
-
-                &:hover {
-                    background: rgba(255, 221, 0, 0.1);
-                    text-decoration: underline;
-                }
-            }
-        }
+      .date {
+        font-size: 0.8rem;
+        color: var(--grey-40);
+        margin-top: 0.5rem;
+      }
     }
+
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--dark-15);
+
+      .comment-like {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--grey-60);
+        font-size: 0.9rem;
+
+        svg {
+          transition: transform 0.2s ease;
+
+          &:hover {
+            transform: scale(1.2);
+          }
+        }
+      }
+
+      .btn-reply {
+        background: none;
+        border: none;
+        color: var(--accent-text);
+        font-weight: 500;
+        cursor: pointer;
+        font-size: 0.9rem;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: background 0.2s;
+
+        &:hover {
+          background: rgba(255, 221, 0, 0.1);
+          text-decoration: underline;
+        }
+      }
+    }
+  }
 }
 
 .modal {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background-color: var(--dark-10);
-    padding: 1.5rem;
-    border: 1px solid var(--grey-60);
-    border-radius: 8px;
-    box-shadow: 0 0 10px rgb(0 0 0 / 20%);
-    z-index: 1000;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: var(--dark-10);
+  padding: 1.5rem;
+  border: 1px solid var(--grey-60);
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgb(0 0 0 / 20%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  row-gap: 1rem;
+  width: 90%;
+  max-width: 400px;
+
+  svg {
+    cursor: pointer;
+    color: var(--grey-50);
+  }
+
+  &-buttons {
     display: flex;
-    flex-direction: column;
-    row-gap: 1rem;
-    width: 90%;
-    max-width: 400px;
+    justify-content: end;
+    gap: 20px;
 
-    svg {
-        cursor: pointer;
-        color: var(--grey-50);
+    .action-btn-yellow {
+      min-width: 5rem;
     }
-
-    &-buttons {
-        display: flex;
-        justify-content: end;
-        gap: 20px;
-
-        .action-btn-yellow {
-            min-width: 5rem;
-        }
-    }
+  }
 }
 
 .share-modal {
-    max-width: 400px;
-    width: 90%;
-    padding: 2rem !important;
+  max-width: 400px;
+  width: 90%;
+  padding: 2rem !important;
 
-    .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
 
-        h2 {
-            margin: 0;
-            font-size: 1.5rem;
-            color: #fff;
-        }
-
-        svg {
-            cursor: pointer;
-            color: var(--grey-40);
-
-            &:hover {
-                color: #fff;
-            }
-        }
+    h2 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--text-color);
     }
 
-    .share-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px;
+    svg {
+      cursor: pointer;
+      color: var(--grey-40);
 
-        @include respond-to("xs") {
-            grid-template-columns: 1fr;
-        }
-
-        .share-option {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: var(--dark-15);
-            border: 1px solid var(--dark-20);
-            border-radius: 12px;
-            cursor: pointer;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            color: var(--grey-60);
-
-            span {
-                margin-top: 10px;
-                font-size: 0.9rem;
-                font-weight: 500;
-            }
-
-            svg {
-                font-size: 2rem;
-            }
-
-            &:hover {
-                background: var(--dark-20);
-                border-color: var(--yellow-55);
-                color: #fff;
-                transform: translateY(-3px);
-            }
-
-            .tg-icon {
-                color: #26a5e4;
-            }
-
-            .wa-icon {
-                color: #25d366;
-            }
-
-            .mail-icon {
-                color: #ea4335;
-            }
-        }
+      &:hover {
+        color: var(--text-color);
+      }
     }
+  }
+
+  .share-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+
+    @include respond-to("xs") {
+      grid-template-columns: 1fr;
+    }
+
+    .share-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--dark-15);
+      border: 1px solid var(--dark-20);
+      border-radius: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      color: var(--grey-60);
+
+      span {
+        margin-top: 10px;
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      svg {
+        font-size: 2rem;
+      }
+
+      &:hover {
+        background: var(--dark-20);
+        border-color: var(--accent);
+        color: var(--text-color);
+        transform: translateY(-3px);
+      }
+
+      .tg-icon {
+        color: #26a5e4;
+      }
+
+      .wa-icon {
+        color: #25d366;
+      }
+
+      .mail-icon {
+        color: #ea4335;
+      }
+    }
+  }
 }
 
 .overlay {
-    position: fixed;
-    inset: 0;
-    background-color: rgb(0 0 0 / 50%);
-    z-index: 999;
+  position: fixed;
+  inset: 0;
+  background-color: rgb(0 0 0 / 50%);
+  z-index: 999;
+}
+// Interactive elements that used to be <div>/<svg> are real buttons now
+button.counts {
+  cursor: pointer;
+}
+
+.modal-close {
+  align-self: flex-end;
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.share-modal .share-grid button.share-option {
+  font: inherit;
+}
+
+.comment-actions .icon-btn {
+  display: flex;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.no-comments {
+  color: var(--grey-60);
+  padding: 1rem 0;
 }

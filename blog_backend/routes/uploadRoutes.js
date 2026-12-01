@@ -1,95 +1,43 @@
 import { Router } from 'express';
-import fs from 'fs/promises';
-import crypto from 'crypto';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
 
 import checkUser from '../utils/checkUser.js';
 import upload from '../config/multer.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import Image from '../models/Image.js';
+import { saveImage } from '../utils/images.js';
+import { handleMulterError } from '../utils/handleMulterError.js';
+import { heavyLimiter } from '../utils/rateLimiters.js';
 
 const router = Router();
 
 // Image upload (authenticated)
-router.post('/upload', checkUser, upload.single('image'), (req, res) => {
-  res.json({ url: `/uploads/${req.file.filename}` });
+router.post('/upload', heavyLimiter, checkUser, upload.single('image'), handleMulterError, async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'Image file is required (field "image")' });
+    }
+    const url = await saveImage(req.file, req.userId);
+    return res.status(201).json({ url });
+  } catch (error) {
+    return next(error);
+  }
 });
 
-// PDF proxy with disk caching
-const CACHE_DIR = path.join(__dirname, '..', 'pdf_cache');
-fs.mkdir(CACHE_DIR, { recursive: true }).catch(() => {});
-
-const getCachePath = (url) => {
-  const hash = crypto.createHash('md5').update(url).digest('hex');
-  return path.join(CACHE_DIR, `${hash}.pdf`);
-};
-
-router.get('/proxy/pdf', async (req, res) => {
-  const pdfUrl = req.query.url;
-
-  if (!pdfUrl) {
-    return res.status(400).json({ error: 'Missing ?url parameter' });
-  }
-
-  const cachePath = getCachePath(pdfUrl);
-
+// Serve images stored in MongoDB. Non-ObjectId names fall through to legacy files on disk.
+router.get('/uploads/:id', async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return next();
   try {
-    // 1. Try to serve from cache
-    try {
-      await fs.access(cachePath);
-      console.log(`[Cache HIT] Serving from disk: ${pdfUrl}`);
-
-      res.set({
-        'Content-Type': 'application/pdf',
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'public, max-age=86400',
-        'X-Cache': 'HIT',
-      });
-
-      return res.sendFile(cachePath);
-    } catch {
-      console.log(`[Cache MISS] Fetching from source: ${pdfUrl}`);
-    }
-
-    // 2. Fetch from source if not in cache
-    const response = await fetch(pdfUrl, {
-      redirect: 'follow',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept': 'application/pdf,*/*;q=0.9',
-        'Referer': 'https://openalex.org/',
-      },
-      signal: AbortSignal.timeout(20000),
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).send(`Source error: ${response.statusText}`);
-    }
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-
-    // 3. Save to cache
-    await fs.writeFile(cachePath, buffer);
-    console.log(`[Cache SAVED] ${pdfUrl}`);
-
-    // 4. Send to client
+    const image = await Image.findById(req.params.id).lean();
+    if (!image) return res.status(404).json({ message: 'Image not found' });
+    // .lean() returns a BSON Binary; .buffer holds the raw bytes.
+    const body = Buffer.from(image.data.buffer ?? image.data);
     res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Length': buffer.length,
-      'Cache-Control': 'public, max-age=3600',
-      'Access-Control-Allow-Origin': '*',
-      'X-Cache': 'MISS',
+      'Content-Type': image.contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
     });
-
-    res.send(buffer);
-  } catch (err) {
-    console.error(`[Proxy ERROR] ${err.message}`);
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ error: 'Timeout fetching PDF' });
-    }
-    res.status(502).json({ error: 'Proxy fetch failed' });
+    return res.send(body);
+  } catch (error) {
+    return next(error);
   }
 });
 

@@ -1,147 +1,148 @@
-import React from "react";
 import ReactMarkdown from "react-markdown";
 import dayjs from "dayjs";
-import ClearIcon from "@mui/icons-material/Clear";
+import ClearIcon from "@mui/icons-material/esm/Clear";
 import { AiFillLike, AiOutlineLike } from "react-icons/ai";
 
+/**
+ * One comment with its nested replies.
+ * Top-level comments have parentCommentId === null; replies point to their parent.
+ */
 const Comment = ({
   comment,
+  postAuthorId,
   userId,
   isLoggedIn,
-  handleLikeToggleComment,
-  handleReplyToggle,
-  handleReply,
+  onLoginRequired,
+  onLike,
+  onReplyToggle,
+  onReply,
+  onDelete,
   state,
   setState,
 }) => {
-  const openModal = (comment) => {
-    setState((prev) => ({ ...prev, selectedComment: comment }));
-    setState((prev) => ({ ...prev, isModalOpen: !prev.isModalOpen }));
+  const likes = state.commentLikes[comment._id] || [];
+  const isLiked = likes.some((like) => like?._id === userId);
+  const isReply = Boolean(comment.parentCommentId);
+  const isReplyOpen = Boolean(state.isReplyOpen[comment._id]);
+  const replyFieldId = `reply-${comment._id}`;
+
+  const handleLike = () => {
+    if (!isLoggedIn) return onLoginRequired();
+    return onLike(!isLiked, comment._id, isReply);
   };
 
+  const handleReplyClick = () => {
+    if (!isLoggedIn) return onLoginRequired();
+    return onReplyToggle(comment._id);
+  };
+
+  // Replies to a reply are attached to that reply (replyId); replies to a top-level comment use its id.
+  const sendReply = () =>
+    isReply ? onReply(comment.parentCommentId, comment._id) : onReply(comment._id, null);
+
   return (
-    <div className="comments-box" key={comment?._id}>
+    <div className="comments-box">
       <div className="comment-header">
         <div className="comment-user-info">
-          <span className="user-name">{comment?.user?.fullName}</span>
-
-          {/* Проверка: является ли автор комментария автором поста */}
-          {comment?.user?._id === state.post?.user?._id && (
+          <span className="user-name">{comment.user?.fullName || "Deleted user"}</span>
+          {comment.user?._id && comment.user._id === postAuthorId && (
             <span className="author-badge">Author</span>
           )}
         </div>
 
-        {comment?.user?._id === userId && (
-          <ClearIcon
-            onClick={() => openModal(comment)}
-            className="delete-comment-icon"
-          />
+        {userId && comment.user?._id === userId && (
+          <button
+            type="button"
+            className="icon-btn delete-comment-icon"
+            onClick={() => onDelete(comment)}
+            aria-label="Delete comment"
+          >
+            <ClearIcon aria-hidden="true" />
+          </button>
         )}
       </div>
       <div className="comment-text">
-        <ReactMarkdown>{comment?.text}</ReactMarkdown>
-        {comment?.createdAt && (
+        <ReactMarkdown>{comment.text}</ReactMarkdown>
+        {comment.createdAt && (
           <p className="date">
-            {dayjs(comment?.createdAt).format("HH:mm")}{" "}
-            {dayjs(comment?.createdAt).format("DD MMM YYYY")}
+            <time dateTime={comment.createdAt}>
+              {dayjs(comment.createdAt).format("HH:mm")} {dayjs(comment.createdAt).format("DD MMM YYYY")}
+            </time>
           </p>
         )}
       </div>
       <div className="comment-actions">
         <div className="comment-like">
-          {state.commentLikes[comment?._id] &&
-            state.commentLikes[comment?._id]?.some(
-              (like) => like?._id === userId
-            ) ? (
-            <AiFillLike
-              onClick={() =>
-                handleLikeToggleComment(
-                  false,
-                  comment?._id,
-                  comment?.parentCommentId !== null ? true : false
-                )
-              }
-              style={{ cursor: "pointer", fontSize: "25px" }}
-            />
-          ) : (
-            <AiOutlineLike
-              onClick={() =>
-                isLoggedIn
-                  ? handleLikeToggleComment(
-                    true,
-                    comment?._id,
-                    comment?.parentCommentId !== null ? true : false
-                  )
-                  : (window.location.href = "/profile/registration")
-              }
-              style={{ cursor: "pointer", fontSize: "25px" }}
-            />
-          )}
-          {state.commentLikes[comment?._id]?.length < 2 ? (
-            state.commentLikes[comment?._id]?.map((like, index) => (
-              <p key={index} style={{ margin: "0" }}>
-                {like?.fullName}
-                {index !== state.commentLikes[comment?._id]?.length - 1 && ","}
-              </p>
-            ))
-          ) : (
-            <p style={{ margin: "0" }}>
-              {" "}
-              {state.commentLikes[comment?._id]?.length} people liked this post{" "}
-            </p>
-          )}
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={handleLike}
+            aria-pressed={isLiked}
+            aria-label={isLiked ? "Unlike comment" : "Like comment"}
+            style={{ fontSize: "25px" }}
+          >
+            {isLiked ? <AiFillLike aria-hidden="true" /> : <AiOutlineLike aria-hidden="true" />}
+          </button>
+          {likes.length > 0 && likes.length < 3 ? (
+            <p style={{ margin: 0 }}>{likes.map((like) => like?.fullName).filter(Boolean).join(", ")}</p>
+          ) : likes.length >= 3 ? (
+            <p style={{ margin: 0 }}>{likes.length} people liked this comment</p>
+          ) : null}
         </div>
-        <button className="btn-reply" onClick={() => isLoggedIn ? (handleReplyToggle(comment?._id)) : (window.location.href = "/profile/registration")}>Reply</button>
+        <button
+          type="button"
+          className="btn-reply"
+          onClick={handleReplyClick}
+          aria-expanded={isReplyOpen}
+          aria-controls={isReplyOpen ? replyFieldId : undefined}
+        >
+          Reply
+        </button>
       </div>
-      {state.isReplyOpen[comment?._id] && (
+      {isReplyOpen && (
         <div className="comments-input-box">
+          <label htmlFor={replyFieldId} className="visually-hidden">Write your reply</label>
           <textarea
-            id="newComment2"
-            placeholder="Write your comment..."
+            id={replyFieldId}
+            placeholder="Write your reply..."
+            maxLength={2000}
             value={state.replyComment}
-            onChange={(e) =>
-              setState((prev) => ({
-                ...prev,
-                replyComment: e.target.value,
-              }))
-            }
-          ></textarea>
+            onChange={(e) => setState((prev) => ({ ...prev, replyComment: e.target.value }))}
+          />
           <div className="comment-buttons">
             <button
+              type="button"
               className="submit-button"
-              onClick={() =>
-                handleReply(
-                  true,
-                  comment?.parentCommentId || comment?._id,
-                  comment?.parentCommentId ? comment?._id : null
-                )
-              }
+              onClick={sendReply}
+              disabled={!state.replyComment.trim()}
             >
               Send
             </button>
-            <button
-              className="submit-button"
-              onClick={() => handleReplyToggle(comment?._id)}
-            >
+            <button type="button" className="submit-button" onClick={() => onReplyToggle(comment._id)}>
               Cancel
             </button>
           </div>
         </div>
       )}
-      {comment?.replies?.length > 0 &&
-        comment?.replies.map((reply) => (
-          <Comment
-            key={reply._id}
-            comment={reply}
-            userId={userId}
-            isLoggedIn={isLoggedIn}
-            handleLikeToggleComment={handleLikeToggleComment}
-            handleReplyToggle={handleReplyToggle}
-            handleReply={handleReply}
-            state={state}
-            setState={setState}
-          />
-        ))}
+      {comment.replies?.length > 0 &&
+        comment.replies
+          .filter((reply) => reply && typeof reply === "object")
+          .map((reply) => (
+            <Comment
+              key={reply._id}
+              comment={reply}
+              postAuthorId={postAuthorId}
+              userId={userId}
+              isLoggedIn={isLoggedIn}
+              onLoginRequired={onLoginRequired}
+              onLike={onLike}
+              onReplyToggle={onReplyToggle}
+              onReply={onReply}
+              onDelete={onDelete}
+              state={state}
+              setState={setState}
+            />
+          ))}
     </div>
   );
 };

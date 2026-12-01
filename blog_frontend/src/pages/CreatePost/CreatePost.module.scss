@@ -42,19 +42,19 @@
         }
 
         :global(.MuiSelect-icon) {
-            color: #fff !important;
+            color: var(--text-color) !important;
         }
     }
 
     &.Mui-focused {
         :global(.MuiOutlinedInput-notchedOutline) {
-            border-color: var(--yellow-55) !important;
+            border-color: var(--accent) !important;
             border-width: 2px !important;
         }
 
         :global(.MuiSelect-icon) {
-            color: var(--yellow-55) !important;
-            fill: var(--yellow-55) !important;
+            color: var(--accent-text) !important;
+            fill: var(--accent) !important;
         }
     }
 }
@@ -78,16 +78,16 @@
     transition: all 0.2s ease !important;
 
     &:hover {
-        background-color: var(--yellow-55) !important;
+        background-color: var(--accent) !important;
         color: var(--dark-15) !important;
     }
 
     &.Mui-selected {
-        background-color: var(--yellow-55) !important;
-        color: var(--yellow-55) !important;
+        background-color: var(--accent) !important;
+        color: var(--accent-text) !important;
 
         &:hover {
-            background-color: var(--yellow-55) !important;
+            background-color: var(--accent) !important;
             color: var(--dark-15) !important;
         }
     }
@@ -97,7 +97,7 @@
     width: 100% !important;
 
     :global(.MuiInputBase-input) {
-        color: #fff !important;
+        color: var(--text-color) !important;
         font-size: 1.5rem;
         font-weight: 500;
 
@@ -139,7 +139,7 @@
     :global {
         .cm-spell-error {
             background: transparent !important;
-            border-bottom: 1px dotted var(--yellow-55);
+            border-bottom: 1px dotted var(--accent);
         }
 
         .cm-header,
@@ -163,7 +163,7 @@
             &.active {
                 background: var(--dark-20) !important;
                 border-color: var(--dark-30) !important;
-                color: var(--yellow-55) !important;
+                color: var(--accent-text) !important;
             }
         }
 
@@ -175,18 +175,18 @@
 
     :global(.CodeMirror) {
         background-color: var(--dark-08) !important;
-        color: #fff !important; // Цвет текста
+        color: var(--text-color) !important; // Цвет текста
         border: 1px solid var(--dark-25) !important;
         border-radius: 0 0 10px 10px;
         font-family: 'Kumbh Sans', sans-serif;
     }
 
     :global(.CodeMirror-line) {
-        color: #fff !important;
+        color: var(--text-color) !important;
     }
 
     :global(.CodeMirror-cursor) {
-        border-left: 2px solid var(--yellow-55) !important;
+        border-left: 2px solid var(--accent) !important;
     }
 
     :global(.CodeMirror-selected) {

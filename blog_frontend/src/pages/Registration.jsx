@@ -1,24 +1,20 @@
-import React from 'react';
-
-import { Register, Login } from '../components';
 import { useState } from 'react';
 
-const Registration = () => {
+import Login from '../components/Login';
+import Register from '../components/Register';
+import Seo from '../components/Seo';
 
-    const [form, setForm] = useState('login');
-    
+const Registration = () => {
+  const [form, setForm] = useState('login');
+
   return (
     <div className="forms">
-        
-        <div className="form">
-            {
-                form === 'login' ?
-                <Login formType={form} setFormType={setForm}/> : <Register formType={form} setFormType={setForm}/>
-            }
-        </div>
-        
-    </div>   
-  )
-}
+      <Seo title={form === 'login' ? 'Log In' : 'Create an account'} noindex />
+      <div className="form">
+        {form === 'login' ? <Login setFormType={setForm} /> : <Register setFormType={setForm} />}
+      </div>
+    </div>
+  );
+};
 
-export default Registration
+export default Registration;

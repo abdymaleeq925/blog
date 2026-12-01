@@ -1,8 +1,5 @@
 import mongoose from 'mongoose';
-import deepPopulateLib from 'mongoose-deep-populate';
 import { CommentSchema } from './Comment.js';
-
-const deepPopulate = deepPopulateLib(mongoose);
 
 const PostSchema = new mongoose.Schema(
   {
@@ -54,8 +51,6 @@ const PostSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
-PostSchema.plugin(deepPopulate);
 
 const Post = mongoose.model('Post', PostSchema);
 

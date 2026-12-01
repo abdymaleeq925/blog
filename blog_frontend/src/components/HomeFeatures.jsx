@@ -1,4 +1,3 @@
-import React from 'react';
 
 import Title from './Title';
 
@@ -7,11 +6,11 @@ import researchIcon from '../assets/icons/researchIcon.svg';
 
 const HomeFeatures = () => {
   return (
-    <div>
+    <section id="features">
         <Title tag="Unlock the Power of" title="FutureTech Features"/>
         <div className="homefeatures">
             <div className="homefeatures-title-1">
-                <img src={futureTechIcon} alt="futureTechIcon" />
+                <img src={futureTechIcon} alt="" />
                 <div className="homefeatures-text-container">
                     <h4 className="homefeatures-heading">Future Technology Blog</h4>
                     <p className="homefeatures-paragraph">Stay informed with our blog section dedicated to future technology.</p>
@@ -38,7 +37,7 @@ const HomeFeatures = () => {
                 </div>
             </div>
             <div className="homefeatures-title-2">
-                <img src={researchIcon} alt="researchIcon" />
+                <img src={researchIcon} alt="" />
                 <div className="homefeatures-text-container">
                     <h4 className="homefeatures-heading">Research Insights Blogs</h4>
                     <p className="homefeatures-paragraph">Dive deep into future technology concepts with our research section.</p>
@@ -65,7 +64,7 @@ const HomeFeatures = () => {
                 </div>
             </div>
         </div>
-    </div>
+    </section>
   )
 }
 

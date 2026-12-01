@@ -42,8 +42,8 @@
             width: 7rem;
             height: 7rem;
             border-radius: 50%;
-            background: var(--yellow-55, #FFD11A);
-            color: var(--dark-10, #1a1a2e);
+            background: var(--accent);
+            color: var(--on-accent);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -93,8 +93,18 @@
     &__posts__wrapper {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        flex-wrap: wrap;
+        gap: 2rem;
+        padding-bottom: 3rem;
         border-bottom: 1px solid var(--dark-15);
+
+        @include respond-to("xl") {
+            gap: 1.5rem;
+        }
+
+        // The "no posts yet" message spans the whole row
+        .posts-empty {
+            grid-column: 1 / -1;
+        }
 
         @include respond-to("lg") {
             grid-template-columns: repeat(2, 1fr);

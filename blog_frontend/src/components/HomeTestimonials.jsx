@@ -1,6 +1,5 @@
-import React from 'react'
 import { Rating } from '@mui/material';
-import { Star, StarBorder, StarHalf } from '@mui/icons-material';
+import { Star, StarBorder } from '@mui/icons-material';
 
 import Title from './Title'
 
@@ -58,7 +57,7 @@ const HomeTestimonials = () => {
   ];
 
   return (
-    <div>
+    <section id="testimonials">
       <Title
         tag="What Our Readers Say"
         title="Real Words from Real Readers"
@@ -68,7 +67,7 @@ const HomeTestimonials = () => {
           <div className={`hometestimonials-item item-${index + 1}`} key={index}>
             <div className="content-wrapper">
               <div className="hometestimonials-item-person-info">
-                <img src={person.avatar} alt="avatar" />
+                <img src={person.avatar} alt="" />
                 <div className="hometestimonials-item-person-info-name">
                   <p className="person-name">{person.name}</p>
                   <p className="person-location">{person.location}</p>
@@ -78,12 +77,10 @@ const HomeTestimonials = () => {
               <div className="hometestimonials-item-person-comment">
                 <div className="rating-wrapper">
                   <Rating
-                    name="custom-rating"
+                    name={`rating-${index}`}
                     value={person.rank}
-                    precision={0.1}
                     icon={<Star fontSize="inherit" />}
                     emptyIcon={<StarBorder fontSize="inherit" />}
-                    halficon={<StarHalf fontSize="inherit" />}
                     readOnly={true}
                   />
                 </div>
@@ -93,8 +90,7 @@ const HomeTestimonials = () => {
           </div>
         ))}
       </div>
-    </div>
-
+    </section>
   )
 }
 
